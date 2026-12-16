@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ís.is</title>
-<meta name="description" content="ís.is safnar íslenskum fréttum, frídögum, merkisdögum og tímaupplýsingum á einn stað. Hreint, hratt og án truflana.">
+  <title>ís.is</title>
+  <meta name="description" content="Það er meira undir yfirborðinu. Sjálfstæður íslenskur vefur með litlum tilraunum og verkfærum.">
 
   <!-- Favicons -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,57 +12,35 @@
   <link rel="icon" href="/favicon.png" sizes="16x16">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-  <meta name="theme-color" content="#ffffff" id="metaThemeColor">
+  <meta name="theme-color" content="#080e13" id="metaThemeColor">
 
   <!-- Shared CSS -->
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/components.css">
 
-  <!-- Page layout fixes (home only) -->
   <style>
-    /* Keep footer at bottom + center the main card */
-    body.has-grad{
-      min-height:100vh;
-      display:flex;
-      flex-direction:column;
-    }
-    main{
-      flex:1;
-      display:flex;
-    }
-    main .wrap{
-      width:100%;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding: 18px 12px;
-    }
-    /* Header text buttons */
-    .hdr-links{
-      display:flex;
-      align-items:center;
-      gap:10px;
-    }
-    .hdr-link{
-      appearance:none;
-      border:1px solid rgba(255,255,255,.12);
-      background: rgba(255,255,255,.04);
-      color: inherit;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-weight: 600;
-      letter-spacing: .2px;
-      line-height: 1;
-      cursor:pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html[data-theme="light"] .hdr-link{
-      border-color: rgba(15,23,42,.14);
-      background: rgba(2,6,23,.03);
-    }
-    .hdr-link:active{ transform: translateY(1px); }
-    /* Footer at bottom */
-    .banner{ margin-top:auto; }
+    body.home{--ice:#a5d9e7;--home-bg:#080e13;--home-fade:#101f2b;--home-text:#eef8fa;--home-muted:#afc1ca;--home-line:#324553;--home-fill:#111f29;background:var(--home-bg);color:var(--home-text);height:auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+    html[data-theme="light"] body.home{--ice:#175d76;--home-bg:#f3f8fa;--home-fade:#d8edf3;--home-text:#102631;--home-muted:#405f6c;--home-line:#a0bac4;--home-fill:#e5f0f4}
+    .home-main{display:grid;align-content:center;flex:1;text-align:center;padding:4.5rem 1.25rem 3.5rem;position:relative;isolation:isolate}
+    .home-terrain{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,var(--home-fade),transparent 68%)}
+    .home-terrain svg{position:absolute;width:min(1200px,135vw);max-width:none;left:50%;top:49%;transform:translate(-50%,-50%);color:var(--ice);opacity:.14}
+    .home-terrain::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--home-bg),transparent 24%,transparent 77%,var(--home-bg))}
+    .home-mark{font-size:clamp(5.75rem,23vw,14rem);line-height:.96;letter-spacing:-.095em;margin:0;padding-inline-end:.09em;font-weight:740}
+    .home-mark span{color:var(--ice)}
+    .home-line{font-size:clamp(1rem,3vw,1.26rem);color:var(--home-muted);margin:1.5rem 0 2.1rem;line-height:1.5}
+    .home-tools{max-width:36rem;margin-inline:auto;width:100%}
+    .home-tools summary{display:inline-flex;align-items:center;gap:.7rem;font-size:.9rem;color:var(--home-text);background:var(--home-fill);border:1px solid var(--home-line);border-radius:999px;cursor:pointer;min-height:44px;padding:.6rem 1.15rem;list-style:none}
+    .home-tools summary::-webkit-details-marker{display:none}
+    .home-tools summary::after{content:"+";font-size:1.1em;color:var(--ice)}
+    .home-tools[open] summary::after{content:"−"}
+    .home-links{display:flex;justify-content:center;flex-wrap:wrap;gap:.4rem;margin:1rem auto 0;max-width:30rem;padding:0;list-style:none}
+    .home-links a{display:flex;align-items:center;min-height:44px;padding:.3rem .7rem;color:var(--home-muted);border-radius:.5rem;background:var(--home-fill);font-size:.9rem}
+    .home-footer{width:min(100% - 2.5rem,66rem);margin-inline:auto;border-top:1px solid var(--home-line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem 1rem;padding:.75rem 0 max(1rem,env(safe-area-inset-bottom));color:var(--home-muted);font-size:.85rem}
+    .home-footer nav{display:flex;flex-wrap:wrap;gap:0 .8rem}
+    .home-footer button{border:0;background:none;padding:.2rem .15rem;cursor:pointer;min-height:44px}
+    .home-footer button:hover,.home-links a:hover{color:var(--home-text);text-decoration:underline;text-underline-offset:.2em}
+    .home :where(a,button,summary):focus-visible{outline:2px solid var(--ice);outline-offset:4px}
+    @media(max-width:420px){.home-footer{justify-content:center}.home-footer>span{display:none}.home-main{padding-block:3.25rem}.home-line{margin-block:1rem 1.55rem}}
   </style>
 
   <!-- prefs.js must load BEFORE we call prefs.* (avoid flash) -->
@@ -75,126 +53,95 @@
   </script>
 
   <!-- Shared JS (deferred) -->
-  <script defer src="/assets/js/utils.js"></script>
   <script defer src="/assets/js/site.js"></script>
-  <script defer src="/assets/js/i18n.js"></script>
-  <script defer src="/assets/js/theme.js"></script>
   <script defer src="/assets/js/contact.js"></script>
 </head>
 
-<body class="has-grad">
-  <header class="site-header">
-    <div class="hdr">
-      <!-- BRAND: logo opens main navigation dropdown -->
-      <button class="brand-left" id="logoBtn" aria-label="Valmynd">
-        <img id="logoImg" src="/favicon.svg" alt="ís.is"
-             onerror="this.onerror=null; this.src='/favicon.png';">
-      </button>
-
-      <!-- (brand-title removed to free space) -->
-
-      <div class="menu-wrap">
-        <!-- HEADER NAV: text only -->
-        <div class="hdr-links" aria-label="Flýtihnappar">
-          <button class="hdr-link" id="hdrCalendar" onclick="location.href='/dagatal/'" data-i18n="btn.calendar">Dagar</button>
-          <button class="hdr-link" id="hdrNews" onclick="location.href='/frettir/'" data-i18n="btn.news">Fréttir</button>
-          <button class="hdr-link" id="hdrTimer" onclick="location.href='/kort/'" data-i18n="btn.timer">Kort</button>
-          <button class="hdr-link" id="hdrTimer" onclick="location.href='/WOD/'" data-i18n="btn.timer">Tími</button>
-        </div>
-
-        <!-- BURGER: settings/about/contact -->
-        <button class="icon-btn" id="menuBtn" aria-label="Valmynd">
-          <div class="burger" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </div>
-        </button>
-
-        <!-- LOGO DROPDOWN (everything else) -->
-        <div class="menu-pop" id="logoPop" role="menu" aria-hidden="true">
-          <button class="menu-item" role="menuitem" onclick="location.href='/aldur/'">
-            <span data-i18n="btn.glaciers">Aldur</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/borg/'">
-            <span data-i18n="btn.towns">Bæir</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/gdelt/'">
-            <span data-i18n="btn.towns">GDELT</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/whoami/'">
-            <span data-i18n="btn.umbreytir">Hver er ég?</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/spil/'">
-            <span data-i18n="btn.glaciers">Jöklar</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/slemb/'">
-            <span data-i18n="btn.random">Slembiúrtak</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/solkerfi/'">
-            <span data-i18n="btn.random">Sólkerfi</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/umbreytir/'">
-            <span data-i18n="btn.umbreytir">Umbreytir</span><span class="hint">›</span>
-          </button>
-          <button class="menu-item" role="menuitem" onclick="location.href='/6174/'">
-            <span data-i18n="btn.umbreytir">6174</span><span class="hint">›</span>
-          </button>
-        </div>
-
-        <!-- BURGER POP -->
-        <div class="menu-pop" id="menuPop" role="menu" aria-hidden="true">
-          <button class="menu-item" id="menuSettings" role="menuitem">
-            <span data-i18n="menu.settings">Stillingar</span><span class="hint">⚙︎</span>
-          </button>
-          <button class="menu-item" id="menuAbout" role="menuitem">
-            <span data-i18n="menu.about">Um vefinn</span><span class="hint">ℹ︎</span>
-          </button>
-          <button class="menu-item" id="menuContact" role="menuitem">
-            <span data-i18n="menu.contact">Hafa samband</span><span class="hint">✉︎</span>
-          </button>
-        </div>
-      </div>
+<body class="home">
+  <main class="home-main">
+    <div class="home-terrain" aria-hidden="true">
+      <svg viewBox="0 0 1000 530" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <defs>
+          <path id="iceContour" d="M-45 120C58 141 95 52 191 62c62 6 91 47 158 49 63 1 96-79 165-76 80 3 92 103 160 112 80 10 104-66 176-69 67-3 110 50 195 31"/>
+        </defs>
+        <g stroke="currentColor" stroke-width="1">
+          <use href="#iceContour" transform="translate(0 0)"/>
+          <use href="#iceContour" transform="translate(9 24)"/>
+          <use href="#iceContour" transform="translate(17 48)"/>
+          <use href="#iceContour" transform="translate(22 72)"/>
+          <use href="#iceContour" transform="translate(25 96)"/>
+          <use href="#iceContour" transform="translate(24 120)"/>
+          <use href="#iceContour" transform="translate(20 144)"/>
+          <use href="#iceContour" transform="translate(13 168)"/>
+          <use href="#iceContour" transform="translate(5 192)"/>
+          <use href="#iceContour" transform="translate(-5 216)"/>
+          <use href="#iceContour" transform="translate(-13 240)"/>
+          <use href="#iceContour" transform="translate(-20 264)"/>
+          <use href="#iceContour" transform="translate(-24 288)"/>
+          <use href="#iceContour" transform="translate(-25 312)"/>
+          <use href="#iceContour" transform="translate(-22 336)"/>
+          <use href="#iceContour" transform="translate(-17 360)"/>
+          <use href="#iceContour" transform="translate(-9 384)"/>
+        </g>
+      </svg>
     </div>
-  </header>
-
-  <main>
-    <div class="wrap">
-      <div class="card" style="text-align:center">
-        <div class="section-title">ís.is</div>
-        <div style="opacity:.75; line-height:1.4" data-i18n="iceland.title">Velkomin</div>
-      </div>
-    </div>
+    <h1 class="home-mark">ís<span>.</span>is</h1>
+    <p class="home-line" data-en="There’s more beneath the surface.">Það er meira undir yfirborðinu.</p>
+    <details class="home-tools">
+      <summary data-en="Explore the experiments">Skoða tilraunir</summary>
+      <ul class="home-links">
+        <li><a href="/dagatal/" data-en="Calendar">Dagatal</a></li>
+        <li><a href="/frettir/" data-en="News">Fréttir</a></li>
+        <li><a href="/kort/" data-en="Maps">Kort</a></li>
+        <li><a href="/WOD/" data-en="Timer">Tími</a></li>
+        <li><a href="/spil/" data-en="Glaciers">Jöklar</a></li>
+        <li><a href="/solkerfi/" data-en="Solar system">Sólkerfi</a></li>
+        <li><a href="/aldur/" data-en="Age">Aldur</a></li>
+        <li><a href="/borg/" data-en="Towns">Bæir</a></li>
+        <li><a href="/gdelt/">GDELT</a></li>
+        <li><a href="/whoami/" data-en="Who am I?">Hver er ég?</a></li>
+        <li><a href="/slemb/" data-en="Random sample">Slembiúrtak</a></li>
+        <li><a href="/umbreytir/" data-en="Converter">Umbreytir</a></li>
+        <li><a href="/6174/">6174</a></li>
+      </ul>
+    </details>
   </main>
 
-  <div class="banner">
-    <div class="pill" data-i18n="footer.pill">Vefur stofnaður 2025. Engar vafrakökur – bara ís.</div>
-  </div>
+  <footer class="home-footer">
+    <span>ís.is</span>
+    <nav aria-label="Vefurinn" data-en-label="Website">
+      <button type="button" id="menuAbout" data-en="About">Um vefinn</button>
+      <button type="button" id="menuSettings" data-en="Settings">Stillingar</button>
+      <button type="button" id="menuContact" data-en="Contact">Hafa samband</button>
+    </nav>
+  </footer>
 
   <!-- CONTACT MODAL -->
   <div class="overlay" id="contactOverlay" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
     <div class="modal">
       <div class="modal-h">
-        <b id="contactTitle" data-i18n="contact.title">Hafa samband</b>
-        <button class="close" id="contactClose" aria-label="Loka">✕</button>
+        <b id="contactTitle" data-en="Contact">Hafa samband</b>
+        <button class="close" id="contactClose" aria-label="Loka" data-en-label="Close">✕</button>
       </div>
 
       <form id="contactForm" autocomplete="on" novalidate>
         <div class="row">
           <div>
-            <label for="name" data-i18n="contact.nameLabel">Nafn</label>
-            <input id="name" name="name" required placeholder="Nafn" data-i18n-placeholder="contact.namePh" />
+            <label for="name" data-en="Name">Nafn</label>
+            <input id="name" name="name" required placeholder="Nafn" data-en-placeholder="Name" />
           </div>
           <div>
-            <label for="email" data-i18n="contact.emailLabel">Tölvupóstur</label>
-            <input id="email" name="email" type="email" required placeholder="nafn@dæmi.is" data-i18n-placeholder="contact.emailPh" />
+            <label for="email" data-en="Email">Tölvupóstur</label>
+            <input id="email" name="email" type="email" required placeholder="nafn@dæmi.is" data-en-placeholder="name@example.com" />
           </div>
         </div>
 
         <div>
-          <label for="message" data-i18n="contact.msgLabel">Erindi</label>
-          <textarea id="message" name="message" required placeholder="Skrifaðu erindið hér..." data-i18n-placeholder="contact.msgPh"></textarea>
+          <label for="message" data-en="Message">Erindi</label>
+          <textarea id="message" name="message" required placeholder="Skrifaðu erindið hér..." data-en-placeholder="Write your message…"></textarea>
         </div>
 
-        <button class="send" type="submit" data-i18n="contact.send">Senda</button>
+        <button class="send" type="submit" data-en="Send">Senda</button>
         <div class="status" id="status" aria-live="polite"></div>
       </form>
     </div>
@@ -204,17 +151,17 @@
   <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal">
       <div class="modal-h">
-        <b id="settingsTitle" data-i18n="settings.title">Stillingar</b>
-        <button class="close" id="settingsClose" aria-label="Loka">✕</button>
+        <b id="settingsTitle" data-en="Settings">Stillingar</b>
+        <button class="close" id="settingsClose" aria-label="Loka" data-en-label="Close">✕</button>
       </div>
 
       <div class="settings-body">
         <div class="toggle-row">
           <div>
-            <b data-i18n="settings.themeTitle">Þema</b><br/>
-            <span data-i18n="settings.themeHint">Light / Dark</span>
+            <b data-en="Theme">Þema</b><br/>
+            <span data-en="Light / dark">Ljóst / dökkt</span>
           </div>
-          <label class="switch" aria-label="Theme toggle">
+          <label class="switch" aria-label="Dökkt þema" data-en-label="Dark theme">
             <span style="opacity:.8">◐</span>
             <input type="checkbox" id="themeToggle" data-theme-toggle>
           </label>
@@ -223,28 +170,16 @@
         <!-- LANGUAGE MOVED HERE (default IS) -->
         <div class="toggle-row">
           <div>
-            <b data-i18n="settings.langTitle">Tungumál</b><br/>
-            <span data-i18n="settings.langHint">Íslenska / English</span>
+            <b data-en="Language">Tungumál</b><br/>
+            <span data-en="Icelandic / English">Íslenska / English</span>
           </div>
 
-          <button class="icon-btn lang-btn" id="langBtn" aria-label="Tungumál">
+          <button class="icon-btn lang-btn" id="langBtn" aria-label="Tungumál" data-en-label="Language">
             <span class="lang-flag" id="langFlag">🇮🇸</span>
             <span class="lang-pill" id="langPill">IS</span>
           </button>
         </div>
 
-        <script>
-          (function(){
-            try{
-              document.documentElement.lang = "is";
-              const f = document.getElementById("langFlag");
-              const p = document.getElementById("langPill");
-              if (f) f.textContent = "🇮🇸";
-              if (p) p.textContent = "IS";
-              if (!localStorage.getItem("lang")) localStorage.setItem("lang","is");
-            }catch(e){}
-          })();
-        </script>
       </div>
     </div>
   </div>
@@ -253,21 +188,35 @@
   <div class="overlay" id="aboutOverlay" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
     <div class="modal">
       <div class="modal-h">
-        <b id="aboutTitle" data-i18n="about.title">Um vefinn</b>
-        <button class="close" id="aboutClose" aria-label="Loka">✕</button>
+        <b id="aboutTitle" data-en="About">Um vefinn</b>
+        <button class="close" id="aboutClose" aria-label="Loka" data-en-label="Close">✕</button>
       </div>
 
       <div class="settings-body">
         <div class="toggle-row about-block" style="display:block">
-          <b>ís.is</b><br/>
-          <span data-i18n="about.p1">Vefur stofnaður 2025 og er sjálfstætt verkefni unnið af einstaklingi, án auglýsinga, rekstrarfélaga eða gagnasöfnunar.</span>
-          <span data-i18n="about.p2">Markmið vefsins er að miðla þekkingu á einfaldan, gagnvirkan og aðgengilegan hátt – í þágu almennings.</span>
-          <span data-i18n="about.p3">Vefurinn er opinn og ókeypis.</span>
-          <span data-i18n="about.p4">Þeir sem vilja geta stutt við áframhaldandi þróun með frjálsu framlagi eða endurgjöf. Slíkur stuðningur nýtist beint í uppbyggingu og viðhald.</span>
-          <span data-i18n="about.p5">Engar auglýsingar. Engar vafrakökur.</span>
+          <p data-en="ís.is is an independent website for small experiments and useful tools. It started in 2025.">ís.is er sjálfstæður vefur fyrir litlar tilraunir og gagnleg verkfæri. Hann varð til árið 2025.</p>
         </div>
       </div>
     </div>
   </div>
+  <script>
+    // Localized homepage copy; shared preferences still apply site-wide.
+    const homeLabels = [
+      ...Array.from(document.querySelectorAll("[data-en]"), el => [el, "textContent", el.textContent, el.dataset.en]),
+      ...Array.from(document.querySelectorAll("[data-en-placeholder]"), el => [el, "placeholder", el.placeholder, el.dataset.enPlaceholder]),
+      ...Array.from(document.querySelectorAll("[data-en-label]"), el => [el, "ariaLabel", el.getAttribute("aria-label"), el.dataset.enLabel])
+    ];
+    window.applyLangToUI = () => {
+      const en = window.prefs?.get("lang", "is") === "en";
+      document.documentElement.lang = en ? "en" : "is";
+      for (const [el, key, is, english] of homeLabels) {
+        if (key === "ariaLabel") el.setAttribute("aria-label", en ? english : is);
+        else el[key] = en ? english : is;
+      }
+      document.getElementById("langFlag").textContent = en ? "🇬🇧" : "🇮🇸";
+      document.getElementById("langPill").textContent = en ? "EN" : "IS";
+    };
+    document.addEventListener("DOMContentLoaded", window.applyLangToUI);
+  </script>
 </body>
 </html>
