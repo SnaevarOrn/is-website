@@ -101,6 +101,8 @@ a{color:inherit}
 
 .kort-map .maplibregl-ctrl-attrib{max-width:calc(100vw - 132px);font-size:10px;line-height:1.45;padding:2px 5px}
 </style>
+<link rel="stylesheet" href="/kort/game-leaflet-1.9.4.css">
+<link rel="stylesheet" href="/kort/game-v1.css">
 </head>
 <body class="map-page">
 <main id="mapShell" class="map-shell" aria-label="Íslandskort">
@@ -109,6 +111,7 @@ a{color:inherit}
     <a class="map-brand" href="/" aria-label="ís.is, til forsíðu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg><span>ís.is<span class="map-brand-dot">.</span></span></a>
     <button id="openSearch" class="map-search-launch" type="button" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15 15 4.8 4.8"/></svg><span>Leita á Íslandi</span></button>
     <button id="openLayers" class="map-layers-launch" type="button" aria-haspopup="dialog" title="Kortalög"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Lög</span></button>
+    <button id="mapPlay" class="map-layers-launch map-play-launch" type="button" aria-haspopup="dialog">Spila</button>
   </header>
   <nav class="map-tools" aria-label="Kortaverkfæri">
     <button class="map-icon" id="toggleCrosshair" type="button" aria-label="Krossmið og hnit" title="Krossmið og hnit" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></button>
@@ -172,6 +175,45 @@ a{color:inherit}
     <ul id="mapSearchResults" class="map-search-results" aria-label="Leitarniðurstöður"></ul>
   </div>
 </dialog>
+<dialog id="gameSetup" class="map-dialog search-dialog" aria-labelledby="gameSetupTitle">
+  <div class="map-dialog-head"><div><span class="map-kicker">KORTALEIKUR</span><h1 id="gameSetupTitle">Hvar á Íslandi?</h1></div><button type="button" id="gameSetupClose" class="map-close" aria-label="Loka">×</button></div>
+  <form id="gameForm" class="map-dialog-body game-setup">
+    <fieldset><legend>Flokkur</legend><div class="game-choices">
+      <label><input type="radio" name="gameType" value="towns" checked><span>Bæir</span></label>
+      <label><input type="radio" name="gameType" value="glaciers"><span>Jöklar</span></label>
+    </div></fieldset>
+    <label for="gameDifficulty">Erfiðleikastig</label>
+    <select id="gameDifficulty" name="gameDifficulty"><option value="easy">Auðvelt</option><option value="medium">Miðlungs</option><option value="hard">Erfitt</option></select>
+    <p id="gameDifficultyHelp"></p>
+    <p class="game-setup-explain">Fimm umferðir á korti án örnefna. Veldu punkt, staðfestu og sjáðu hversu nálægt þú varst.</p>
+    <button type="submit" class="game-primary" id="gameStart">Hefja leik</button>
+    <p id="gameSetupStatus" role="status" hidden></p>
+    <details class="map-layer-group"><summary>Gögn og stigagjöf</summary><p>Allt að 100 stig í umferð, eftir vegalengd í beinni línu. Fyrir jökla er miðað við viðmiðunarpunkt með svigrúmi eftir stærð. Íbúafjöldi miðast við <a href="https://px.hagstofa.is/pxis/pxweb/is/Ibuar/Ibuar__mannfjoldi__2_byggdir__Byggdakjarnar/MAN030102.px/">byggðakjarna Hagstofunnar 1. janúar 2026</a>. Staðsetningar: <a href="https://www.geonames.org/export/">GeoNames</a> (CC BY 4.0).</p></details>
+  </form>
+</dialog>
+<section class="game-screen" id="gameScreen" aria-label="Kortaleikur" hidden>
+  <div id="gameMap" aria-label="Kort til að giska á staðsetningu"></div>
+  <header class="game-top">
+    <div class="game-heading">
+      <p id="gameProgress" class="map-kicker"></p><h1 id="gamePrompt" tabindex="-1"></h1>
+      <span id="gameScore" class="game-score"></span>
+    </div>
+    <button id="gameExit" type="button" class="map-close" aria-label="Loka leik og fara aftur á kortið" title="Loka leik">×</button>
+  </header>
+  <div id="gameReticle" aria-hidden="true">+</div>
+  <footer class="game-bottom" id="gameBottom">
+    <p id="gameFeedback" role="status"></p>
+    <div class="game-actions">
+      <button type="button" id="gameCenter" class="game-secondary">Velja miðju</button>
+      <button type="button" id="gameConfirm" class="game-primary" disabled>Staðfesta gisk</button>
+      <button type="button" id="gameNext" class="game-primary" hidden>Næsta umferð</button>
+      <button type="button" id="gameAgain" class="game-secondary" hidden>Nýr leikur</button>
+      <button type="button" id="gameBack" class="game-primary" hidden>Aftur á kortið</button>
+    </div>
+  </footer>
+</section>
+<script defer src="/kort/game-v1.js"></script>
+
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/assets/js/pages/kort.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.styles.js?v=20261217b"></script>
