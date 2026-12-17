@@ -100,6 +100,26 @@ a{color:inherit}
 @media(max-height:420px){.map-tools{flex-direction:row}.map-tools .map-icon{width:42px;height:42px}.map-notice{top:calc(var(--top) + 110px)}}
 
 .kort-map .maplibregl-ctrl-attrib{max-width:calc(100vw - 132px);font-size:10px;line-height:1.45;padding:2px 5px}
+
+/* Search results stay beside the map instead of blocking it. */
+.map-matches{position:absolute;z-index:3;top:calc(var(--top) + 57px);right:calc(var(--right) + 49px);width:min(310px,calc(100% - 128px));color:var(--ink);background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:14px}
+.map-matches-head{display:flex;align-items:stretch;justify-content:space-between}
+.map-matches-head button{border:0;background:transparent;color:var(--ink);min-height:44px}
+.map-matches-toggle{flex:1;text-align:left;font-size:.86rem;font-weight:730;padding:0 9px}
+.map-matches-toggle::after{content:"+";margin-left:.45rem;color:var(--active)}
+.map-matches-toggle[aria-expanded=true]::after{content:"−"}
+.map-matches-close{width:42px;font-size:1.16rem;flex:none}
+.map-match-list{list-style:none;padding:0 5px 5px;margin:0;max-height:min(30dvh,208px);overflow:auto;overscroll-behavior:contain}
+.map-match-list button{display:flex;align-items:center;gap:7px;width:100%;border:1px solid transparent;border-radius:9px;background:transparent;text-align:left;padding:5px 5px;min-height:44px;font-size:.81rem;overflow-wrap:anywhere}
+.map-match-list button:is(:hover,:focus-visible,.is-preview){background:#355361;border-color:#74bfd0}
+.map-match-number{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:50%;background:#ade8f1;color:#122e39;font-weight:800}
+.map-match-marker{border:2px solid #122d3b;background:#b5f0f8;color:#102c35;width:35px;height:35px;border-radius:50%;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px #0007;font-weight:820;font-size:.9rem;cursor:pointer}
+.map-match-marker:is(:hover,:focus-visible,.is-preview){background:#fff;border-color:#147c96;z-index:2}
+.kort-map .map-match-label .maplibregl-popup-content{border-radius:10px;padding:7px 9px;font-size:.81rem;font-weight:730;text-align:center}
+.kort-map .map-match-label:not(.is-pinned){pointer-events:none}
+.map-match-label button{display:block;min-height:44px;margin:4px auto 0;background:#294856;border:1px solid var(--edge);border-radius:6px;padding:2px 10px}
+@media(min-width:720px){.map-matches{left:var(--left);right:auto;margin-left:55px}}
+@media(max-height:440px) and (min-width:550px){.map-matches{top:calc(var(--top) + 58px);right:calc(var(--right) + 52px);left:auto;width:min(230px,calc(100% - 284px))}}
 </style>
 <link rel="stylesheet" href="/kort/game-leaflet-1.9.4.css">
 <link rel="stylesheet" href="/kort/game-v2.css">
@@ -126,6 +146,13 @@ a{color:inherit}
   </section>
   <p id="kortMeasureHelp" class="map-measure-help" hidden></p>
   <p id="kortNotice" class="map-notice" role="status" hidden></p>
+  <section id="mapMatches" class="map-matches" aria-label="Niðurstöður á kortinu" hidden>
+    <div class="map-matches-head">
+      <button id="mapMatchesToggle" class="map-matches-toggle" type="button" aria-expanded="true" aria-controls="mapMatchesList">Niðurstöður</button>
+      <button id="mapMatchesClose" class="map-matches-close" type="button" aria-label="Hreinsa leitarniðurstöður" title="Hreinsa niðurstöður">×</button>
+    </div>
+    <ol id="mapMatchesList" class="map-match-list"></ol>
+  </section>
   <noscript><p class="map-error">Kveiktu á JavaScript til að skoða kortið.</p></noscript>
 </main>
 <dialog id="kortPanel" class="map-dialog layers-dialog" aria-labelledby="layerTitle">
@@ -228,7 +255,7 @@ a{color:inherit}
 <script defer src="/assets/js/pages/kort.addons.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.addons.overpass.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.menu.js?v=20261217b"></script>
-<script defer src="/assets/js/pages/kort.search.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.search.js?v=20261217c"></script>
 <script defer src="/assets/js/pages/kort.controls.js?v=20261217b"></script>
 </body>
 </html>
