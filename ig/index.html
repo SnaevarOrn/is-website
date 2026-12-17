@@ -1,55 +1,57 @@
 <!doctype html>
 <html lang="is">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Instagram Follow-back samanburður</title>
-  <link rel="stylesheet" href="/assets/css/ig-compare.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11121a">
+  <title>Hver fylgir til baka? | ís.is</title>
+  <link rel="stylesheet" href="/assets/css/ig-compare.css?v=ig2">
+  <script src="/assets/js/ig-compare.js?v=ig2" defer></script>
 </head>
 <body>
-  <main class="ig-page">
-    <header class="ig-header">
-      <h1>Instagram follow-back checker</h1>
-      <p>Paste-aðu <strong>following</strong> og <strong>followers</strong> lista. Allt keyrir local í browsernum.</p>
-    </header>
-
-    <section class="ig-grid">
-      <div class="ig-card">
-        <label for="followingInput">Following</label>
-        <textarea id="followingInput" placeholder="@username1&#10;username2&#10;username3"></textarea>
-        <small id="followingCount">0 nöfn</small>
-      </div>
-
-      <div class="ig-card">
-        <label for="followersInput">Followers</label>
-        <textarea id="followersInput" placeholder="@username1&#10;username2&#10;username3"></textarea>
-        <small id="followersCount">0 nöfn</small>
-      </div>
-
-      <div class="ig-card result-card">
-        <div class="result-head">
-          <label>Niðurstaða</label>
-          <span id="resultCount">0</span>
-        </div>
-
-        <div id="resultList" class="result-list empty">
-          Engin gögn komin inn.
-        </div>
-
-        <div class="button-row">
-          <button id="copyBtn" type="button">Copy</button>
-          <button id="downloadBtn" type="button">Download .txt</button>
-          <button id="swapBtn" type="button">Swap</button>
-          <button id="clearBtn" type="button" class="danger">Clear</button>
-        </div>
-      </div>
-    </section>
-
-    <p class="privacy-note">
-      Privacy: Listarnir fara ekki úr tækinu þínu. Ekkert er vistað eða sent á server.
-    </p>
-  </main>
-
-  <script src="/assets/js/ig-compare.js"></script>
+<main>
+  <nav aria-label="Aðalvalmynd"><a href="/">‹ ís.is</a></nav>
+  <header>
+    <p class="eyebrow">INSTAGRAM · LISTASAMANBURÐUR</p>
+    <h1>Hver fylgir til baka?</h1>
+    <p class="intro">Berðu saman hverjum þú fylgir og hverjir fylgja þér. Engin innskráning, bara tveir listar.</p>
+  </header>
+  <details class="help">
+    <summary>Hvernig set ég listana inn?</summary>
+    <p>Límdu notandanöfn eða Instagram-prófílslóðir, eitt í hverri línu. Þú getur líka valið JSON-skrár úr Instagram-útflutningi eftir að þú afþjappar honum. Veldu allar fylgjendaskrárnar ef þær eru fleiri en ein.</p>
+  </details>
+  <section class="inputs" aria-label="Listar til samanburðar">
+    <div class="card">
+      <label for="following"><span class="step">1</span> Þú fylgir</label>
+      <textarea id="following" rows="4" placeholder="@notandanafn" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="following-count"></textarea>
+      <div class="input-tools"><label class="file-label">Velja JSON<input type="file" accept=".json,application/json" id="following-file" aria-label="Velja JSON-skrá fyrir þá sem þú fylgir"></label><span id="following-count">0 notendanöfn</span></div>
+      <p class="notice" id="following-notice" role="status" hidden></p>
+    </div>
+    <div class="card">
+      <label for="followers"><span class="step">2</span> Fylgja þér</label>
+      <textarea id="followers" rows="4" placeholder="@notandanafn" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="followers-count"></textarea>
+      <div class="input-tools"><label class="file-label">Velja JSON<input type="file" accept=".json,application/json" multiple id="followers-file" aria-label="Velja JSON-skrár fyrir fylgjendur"></label><span id="followers-count">0 notendanöfn</span></div>
+      <p class="notice" id="followers-notice" role="status" hidden></p>
+    </div>
+  </section>
+  <div class="actions">
+    <button id="compare" class="primary" type="button" disabled>Bera saman</button>
+    <button id="swap" type="button" disabled>Víxla listum</button>
+    <button id="clear" type="button" disabled>Hreinsa</button>
+  </div>
+  <p id="ready" class="muted" role="status">Settu inn báða listana til að bera saman.</p>
+  <noscript><p>Þessi samanburður þarf JavaScript til að keyra í vafranum.</p></noscript>
+  <section id="results" class="card results" aria-labelledby="result-heading" hidden>
+    <h2 id="result-heading" tabindex="-1">Fylgja þér ekki til baka</h2>
+    <p id="result-summary" role="status"></p>
+    <pre id="result-list" tabindex="0" aria-label="Notendanöfn"></pre>
+    <div class="actions" id="result-actions">
+      <button type="button" id="copy">Afrita</button>
+      <button type="button" id="download">Sækja textaskrá</button>
+    </div>
+    <p id="copy-status" class="muted" role="status" hidden></p>
+  </section>
+  <footer>Listarnir eru unnir í vafranum. Þeir eru hvorki sendir af síðunni né geymdir milli heimsókna.</footer>
+</main>
 </body>
 </html>
