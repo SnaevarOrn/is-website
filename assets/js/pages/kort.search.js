@@ -1,374 +1,68 @@
-// assets/js/pages/kort.search.js
-// Kort — Search (geocoding via /api/geocode)
-// Supports header search + overlay search
-// Route prompt is a popup next to destination marker (OPT-IN)
-//
-// Upgrade:
-// - If multiple results are "far apart": zoom out to show them all + clickable map markers.
-// - If multiple results are close: keep dropdown chooser (as before).
-
 "use strict";
-
 (() => {
-  const map = window.kortMap;
-  if (!map) return;
-
-  const inputA = document.getElementById("kortSearch");
-  const formA = document.getElementById("kortSearchForm");
-
-  const inputB = document.getElementById("kortSearchOv");
-  const formB = document.getElementById("kortSearchFormOv");
-
-  if (!inputA && !inputB) return;
-
-  let searchMarker = null;
-  let dropdown = null;
-  let routePopup = null;
-
-  // "Choose on map" mode
-  let chooseMarkers = [];
-  let chooseActiveInput = null;
-
-  // Heuristics: if results spread more than this, we prefer map chooser over dropdown
-  const MULTI_SPREAD_KM = 20;
-  const MULTI_MIN_RESULTS = 2;
-
-  function setStatus(text) {
-    const el = document.getElementById("kortState");
-    if (el) el.textContent = text;
-  }
-
-  function closeSearchOverlayIfOpen() {
-    try {
-      if (window.kortSearchOverlay && typeof window.kortSearchOverlay.close === "function") {
-        window.kortSearchOverlay.close();
-      }
-    } catch (e) {}
-  }
-
-  function ensureDropdown(forInput) {
-    if (dropdown) return dropdown;
-
-    const wrap = forInput.closest(".kort-search") || forInput.parentElement;
-    dropdown = document.createElement("div");
-    dropdown.className = "kort-search-dd";
-    dropdown.hidden = true;
-    wrap.appendChild(dropdown);
-
-    document.addEventListener("click", (e) => {
-      if (!dropdown) return;
-      if (e.target === forInput) return;
-      if (dropdown.contains(e.target)) return;
-      hideDropdown();
+  const map=window.kortMap;
+  if(!map)return;
+  const dialog=document.getElementById("kortSearchOverlay");
+  const input=document.getElementById("kortSearchOv");
+  const form=document.getElementById("kortSearchFormOv");
+  const status=document.getElementById("mapSearchStatus");
+  const results=document.getElementById("mapSearchResults");
+  let pending=null, marker=null, popup=null;
+  const start=document.getElementById("openSearch");
+  start.addEventListener("click",()=>{dialog.showModal();input.focus();input.select();});
+  document.getElementById("kortSearchOvClose").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  });
+  dialog.addEventListener("close",()=>{pending?.abort();pending=null;});
+  input.addEventListener("input",()=>{
+    pending?.abort();pending=null;results.replaceChildren();
+    status.textContent="Sláðu inn stað eða heimilisfang.";
+  });
+  function select(r,label){
+    dialog.close();
+    const point=[r.lng,r.lat];
+    if(!marker) marker=new maplibregl.Marker({color:"#177f9b"}).setLngLat(point).addTo(map);
+    else marker.setLngLat(point);
+    map.flyTo({center:point,zoom:Math.max(13,map.getZoom())});
+    popup?.remove();
+    const box=document.createElement("div");box.className="kort-popup";
+    const title=document.createElement("div");title.className="kort-popup-title";title.textContent=label;
+    const desc=document.createElement("p");desc.className="kort-popup-sub";desc.textContent="Til að reikna akstursleið þarf núverandi staðsetningu.";
+    const route=document.createElement("button");route.type="button";route.className="kort-mini-btn";route.textContent="Reikna leið héðan";
+    route.addEventListener("click",()=>{
+      popup?.remove();
+      window.kortRouting.setDestination(r.lng,r.lat,label);
+      window.kortRouting.startWatch();
     });
-
-    return dropdown;
+    box.append(title,desc,route);
+    popup=new maplibregl.Popup({closeOnClick:false,maxWidth:"300px"}).setLngLat(point).setDOMContent(box).addTo(map);
   }
-
-  function hideDropdown() {
-    if (!dropdown) return;
-    dropdown.hidden = true;
-    dropdown.innerHTML = "";
-  }
-
-  function placeMarker(lng, lat) {
-    if (!searchMarker) {
-      searchMarker = new maplibregl.Marker({ color: "#3bb2d0" })
-        .setLngLat([lng, lat])
-        .addTo(map);
-    } else {
-      searchMarker.setLngLat([lng, lat]);
-    }
-  }
-
-  async function geocode(query) {
-    const url = "/api/geocode?q=" + encodeURIComponent(query) + "&limit=5";
-    const res = await fetch(url, {
-      method: "GET",
-      headers: { "accept": "application/json" },
-      cache: "no-store"
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return res.json();
-  }
-
-  function closeRoutePopup() {
-    if (routePopup) {
-      routePopup.remove();
-      routePopup = null;
-    }
-  }
-
-  function clearChooseOnMap() {
-    if (chooseMarkers && chooseMarkers.length) {
-      for (let i = 0; i < chooseMarkers.length; i++) {
-        try { chooseMarkers[i].remove(); } catch (e) {}
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const q=input.value.trim();
+    if(!q)return;
+    pending?.abort();
+    const req=new AbortController();pending=req;
+    results.replaceChildren();status.textContent="Leita…";
+    try{
+      const res=await fetch("/api/geocode?"+new URLSearchParams({q,limit:"5"}),{signal:req.signal});
+      if(!res.ok)throw new Error("search");
+      const d=await res.json();
+      if(!d.ok)throw new Error("search");
+      if(pending!==req||req.signal.aborted)return;
+      const rows=(Array.isArray(d.results)?d.results:d.result?[d.result]:[]).filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng));
+      status.textContent=rows.length ? "Veldu stað á listanum." : "Ekkert fannst. Prófaðu annað heiti.";
+      for(const r of rows){
+        const li=document.createElement("li");
+        const b=document.createElement("button");
+        const label=typeof r.label==="string" && r.label.trim() ? r.label : "Fundinn staður";
+        b.type="button";b.textContent=label;b.addEventListener("click",()=>select(r,label));
+        li.append(b);results.append(li);
       }
-    }
-    chooseMarkers = [];
-    chooseActiveInput = null;
-  }
-
-  function openRoutePrompt(lng, lat, label) {
-    closeRoutePopup();
-
-    const token = String(Date.now()) + String(Math.floor(Math.random() * 10000));
-    const idYes = "kortRouteYes_" + token;
-    const idNo  = "kortRouteNo_" + token;
-
-    const html =
-      `<div class="kort-popup">` +
-        `<div class="kort-popup-title">Teikna leið?</div>` +
-        `<div class="kort-popup-sub">${esc(label || "Valin staðsetning")}</div>` +
-        `<div class="kort-popup-actions">` +
-          `<button id="${idYes}" class="kort-mini-btn" type="button">✓ Já</button>` +
-          `<button id="${idNo}" class="kort-mini-btn kort-mini-btn-ghost" type="button">✕ Loka</button>` +
-        `</div>` +
-      `</div>`;
-
-    routePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: "340px" })
-      .setLngLat([lng, lat])
-      .setHTML(html)
-      .addTo(map);
-
-    setTimeout(() => {
-      const btnYes = document.getElementById(idYes);
-      const btnNo = document.getElementById(idNo);
-
-      if (btnYes) {
-        btnYes.addEventListener("click", () => {
-          closeRoutePopup();
-          closeSearchOverlayIfOpen();
-
-          if (window.kortRouting && typeof window.kortRouting.setDestination === "function") {
-            window.kortRouting.setDestination(lng, lat, label || "");
-            if (typeof window.kortRouting.startWatch === "function") window.kortRouting.startWatch();
-          }
-        });
-      }
-
-      if (btnNo) {
-        btnNo.addEventListener("click", () => closeRoutePopup());
-      }
-    }, 0);
-  }
-
-  function flyToResult(r, activeInput) {
-    clearChooseOnMap();
-
-    placeMarker(r.lng, r.lat);
-
-    map.flyTo({
-      center: [r.lng, r.lat],
-      zoom: Math.max(map.getZoom(), 14),
-      speed: 1.2,
-      curve: 1.3,
-      essential: true
-    });
-
-    setStatus(r.label || ("Staðsetning: " + r.lat.toFixed(5) + ", " + r.lng.toFixed(5)));
-    hideDropdown();
-
-    if (activeInput) activeInput.blur();
-
-    // Key fix: if the overlay search was open, close it after success
-    closeSearchOverlayIfOpen();
-
-    if (window.kortRouting && typeof window.kortRouting.setDestination === "function") {
-      openRoutePrompt(r.lng, r.lat, r.label || "");
-    }
-  }
-
-  function renderResultsDropdown(results, activeInput) {
-    const dd = ensureDropdown(activeInput);
-    dd.innerHTML = "";
-
-    if (!results || results.length === 0) {
-      dd.hidden = true;
-      return;
-    }
-
-    for (let i = 0; i < results.length; i++) {
-      const r = results[i];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "kort-search-item";
-      btn.textContent = r.label || (r.lat.toFixed(5) + ", " + r.lng.toFixed(5));
-      btn.addEventListener("click", () => flyToResult(r, activeInput));
-      dd.appendChild(btn);
-    }
-
-    dd.hidden = false;
-  }
-
-  function shouldUseMapChooser(results) {
-    if (!results || results.length < MULTI_MIN_RESULTS) return false;
-    const spreadKm = computeSpreadKm(results);
-    return spreadKm >= MULTI_SPREAD_KM;
-  }
-
-  function computeSpreadKm(results) {
-    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
-    for (let i = 0; i < results.length; i++) {
-      const r = results[i];
-      minLat = Math.min(minLat, r.lat);
-      maxLat = Math.max(maxLat, r.lat);
-      minLng = Math.min(minLng, r.lng);
-      maxLng = Math.max(maxLng, r.lng);
-    }
-    if (!isFinite(minLat) || !isFinite(minLng) || !isFinite(maxLat) || !isFinite(maxLng)) return 0;
-    return haversineKm(minLat, minLng, maxLat, maxLng);
-  }
-
-  function fitToResults(results) {
-    try {
-      const b = new maplibregl.LngLatBounds();
-      for (let i = 0; i < results.length; i++) b.extend([results[i].lng, results[i].lat]);
-      map.fitBounds(b, { padding: 60, duration: 900, essential: true });
-      return;
-    } catch (e) {}
-
-    let lat = 0, lng = 0;
-    for (let i = 0; i < results.length; i++) { lat += results[i].lat; lng += results[i].lng; }
-    lat /= results.length; lng /= results.length;
-    map.flyTo({ center: [lng, lat], zoom: 6, essential: true });
-  }
-
-  function showChooseOnMap(results, activeInput) {
-    clearChooseOnMap();
-    hideDropdown();
-    closeRoutePopup();
-
-    chooseActiveInput = activeInput || null;
-
-    // If overlay is open and blocks map clicks, close it
-    closeSearchOverlayIfOpen();
-
-    setStatus("Fann fleiri en eina staðsetningu — veldu punkt á kortinu.");
-    fitToResults(results);
-
-    for (let i = 0; i < results.length; i++) {
-      const r = results[i];
-
-      const m = new maplibregl.Marker({ color: "#111" })
-        .setLngLat([r.lng, r.lat])
-        .addTo(map);
-
-      const dom = m.getElement();
-      dom.style.cursor = "pointer";
-      dom.setAttribute("aria-label", r.label || "Velja stað");
-      dom.title = r.label || "";
-
-      dom.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        flyToResult(r, chooseActiveInput);
-      });
-
-      chooseMarkers.push(m);
-    }
-
-    const onKey = (e) => {
-      if (e.key === "Escape") {
-        document.removeEventListener("keydown", onKey);
-        clearChooseOnMap();
-        setStatus("Hætt við.");
-      }
-    };
-    document.addEventListener("keydown", onKey);
-  }
-
-  async function handleSearch(activeInput) {
-    const q = (activeInput.value || "").trim();
-    if (!q) return;
-
-    setStatus("Leita…");
-    hideDropdown();
-    closeRoutePopup();
-    clearChooseOnMap();
-
-    try {
-      const data = await geocode(q);
-
-      if (!data || !data.ok) {
-        setStatus("Villa við leit.");
-        return;
-      }
-
-      const results = data.results || (data.result ? [data.result] : []);
-      if (!results.length) {
-        setStatus("Engin niðurstaða fannst.");
-        return;
-      }
-
-      if (results.length === 1) {
-        flyToResult(results[0], activeInput);
-        return;
-      }
-
-      if (shouldUseMapChooser(results)) {
-        showChooseOnMap(results, activeInput);
-        return;
-      }
-
-      setStatus("Fann " + results.length + " niðurstöður — veldu rétta.");
-      renderResultsDropdown(results, activeInput);
-    } catch (err) {
-      console.error("Search error:", err);
-      setStatus("Villa við leit.");
-    }
-  }
-
-  function wireInput(input, form) {
-    if (!input) return;
-
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        handleSearch(input);
-      }
-      if (e.key === "Escape") {
-        hideDropdown();
-        closeRoutePopup();
-        clearChooseOnMap();
-        closeSearchOverlayIfOpen();
-      }
-    });
-
-    if (form) {
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        handleSearch(input);
-      });
-    }
-  }
-
-  function esc(s) {
-    const str = String(s);
-    return str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
-
-  function haversineKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const toRad = (d) => (d * Math.PI) / 180;
-
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
-
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-  }
-
-  wireInput(inputA, formA);
-  wireInput(inputB, formB);
+    } catch {if(pending===req&&!req.signal.aborted)status.textContent="Leitin er ekki tiltæk núna. Reyndu aftur.";}
+    finally{if(pending===req)pending=null;}
+  });
 })();

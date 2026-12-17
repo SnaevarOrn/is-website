@@ -1,213 +1,96 @@
-<!DOCTYPE html>
-<html lang="is" data-theme="dark">
+<!doctype html>
+<html lang="is">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ís.is — Kort</title>
-  <meta name="description" content="Opinn, gagnsær og kökulaus kortavettvangur byggður á OpenStreetMap." />
-
-  <!-- Favicons -->
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.png" sizes="32x32">
-  <link rel="icon" href="/favicon.png" sizes="16x16">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-  <meta name="theme-color" content="#0b0c0f" id="metaThemeColor">
-
-  <!-- prefs.js should run BEFORE paint (theme / prefs) -->
-  <script src="/assets/js/prefs.js"></script>
-
-  <!-- Shared CSS -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="/assets/css/pages/kort.css">
-
-  <!-- MapLibre CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c25">
+<title>Íslandskort · ís.is</title>
+<meta name="description" content="Skoðaðu Ísland á götukorti eða loftmynd, leitaðu að stöðum, mældu vegalengdir og afritaðu hnit.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/assets/css/pages/kort.css">
 </head>
-
-<body>
-  <!-- Close / back to home -->
-  <a class="kort-close" href="/" aria-label="Til forsíðu" title="Til forsíðu">×</a>
-
-  <main class="kort-page">
-    <!-- Header -->
-    <header class="kort-head">
-      <div class="kort-head-left">
-        <h1 id="kort-title">Ísland</h1>
-        <p class="kort-sub">Kort byggt á OpenStreetMap.</p>
-      </div>
-    </header>
-
-    <!-- Map container -->
-    <section class="kort-card" aria-labelledby="kort-title">
-      <div id="kort-map" class="kort-map" role="application" aria-label="Kort Íslands"></div>
-
-      <div class="kort-foot">
-        <div class="kort-foot-left">
-          <span id="kortState" class="kort-state">—</span>
-          <span id="kortAlt" class="kort-alt" hidden>hæð: —</span>
-        </div>
-
-        <button class="kort-btn kort-btn-ghost" id="btnCopyState" type="button" title="Afrita miðju korts">
-          Afrita staðsetningu
-        </button>
-      </div>
-    </section>
-  </main>
-
-  <!-- Side panel (hamburger opens this) -->
-  <aside id="kortPanel" class="kort-panel" aria-hidden="true">
-    <div class="kort-panel-head">
-      <div class="kort-panel-title">Valmynd</div>
-      <button class="kort-panel-x" id="kortPanelClose" type="button" aria-label="Loka">×</button>
+<body class="map-page">
+<main id="mapShell" class="map-shell" aria-label="Íslandskort">
+  <div id="kort-map" class="kort-map" aria-label="Gagnvirkt kort af Íslandi"></div>
+  <header class="map-bar">
+    <a class="map-brand" href="/" aria-label="ís.is, til forsíðu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg><span>ís.is<span class="map-brand-dot">.</span></span></a>
+    <button id="openSearch" class="map-search-launch" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15 15 4.8 4.8"/></svg><span>Leita á Íslandi</span></button>
+    <button id="openLayers" class="map-layers-launch" type="button" aria-haspopup="dialog" title="Kortalög"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Lög</span></button>
+  </header>
+  <nav class="map-tools" aria-label="Kortaverkfæri">
+    <button class="map-icon" id="toggleCrosshair" type="button" aria-label="Krossmið og hnit" title="Krossmið og hnit" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></button>
+    <button class="map-icon" id="toggleMeasure" type="button" aria-label="Mæla vegalengd" title="Mæla vegalengd" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 13-13 5 5-13 13zM7 12l2 2m1-5 2 2m1-5 2 2"/></svg></button>
+    <button class="map-icon" id="useLocation" type="button" aria-label="Mín staðsetning" title="Mín staðsetning" ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11Z"/><circle cx="12" cy="10" r="2"/></svg></button>
+    <button class="map-icon" id="showIceland" type="button" aria-label="Sýna allt Ísland" title="Sýna allt Ísland" ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 3-4 3 1 1-5 2 4 4-2 2 3 4 1-2 3-4 2-2 3-4-1-2-3-5-1z"/></svg></button>
+  </nav>
+  <div id="kortCrossMarker" class="map-reticle" hidden aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></div>
+  <section id="kortCoords" class="map-coordinates" aria-label="Hnit miðju kortsins" hidden>
+    <div><span class="map-kicker">HNIT Í KROSSMIÐI</span><output id="kortState"></output><p id="kortAlt"></p></div>
+    <button id="btnCopyState" type="button" class="map-copy">Afrita</button>
+  </section>
+  <p id="kortMeasureHelp" class="map-measure-help" hidden></p>
+  <p id="kortNotice" class="map-notice" role="status" hidden></p>
+  <noscript><p class="map-error">Kveiktu á JavaScript til að skoða kortið.</p></noscript>
+</main>
+<dialog id="kortPanel" class="map-dialog layers-dialog" aria-labelledby="layerTitle">
+  <div class="map-dialog-head"><div><span class="map-kicker">KORT ÍSLANDS</span><h1 id="layerTitle">Kortalög</h1></div><button id="kortPanelClose" type="button" class="map-close" aria-label="Loka">×</button></div>
+  <div class="map-dialog-body">
+    <h2>Grunnkort</h2>
+    <div class="map-basemaps">
+      <button type="button" data-style="street" aria-pressed="true"><span class="sample-street" aria-hidden="true"></span>Götukort</button>
+      <button type="button" data-style="satellite" aria-pressed="false"><span class="sample-satellite" aria-hidden="true"></span>Loftmynd</button>
     </div>
-
-    <div class="kort-panel-body">
-
-      <!-- Accordion: Hamur -->
-      <details class="kort-acc" data-acc>
-        <summary class="kort-acc-sum">
-          <span>Hamur</span>
-          <span class="kort-acc-hint" id="kortHintMode">Venjulegt</span>
-        </summary>
-        <div class="kort-acc-box">
-          <button class="kort-panel-item" type="button" data-mode="default">Venjulegt</button>
-          <button class="kort-panel-item" type="button" data-mode="quiz_towns">Leikjahamur: giskaðu á bæi</button>
-          <button class="kort-panel-item" type="button" data-mode="quiz_glaciers">Leikjahamur: giskaðu á jökla</button>
-          <button class="kort-panel-item" type="button" data-mode="wrecks">Skipsflök</button>
-        </div>
-      </details>
-
-      <!-- Accordion: Viðbætur (Overpass / OSM vectors) -->
-      <details class="kort-acc" data-acc>
-        <summary class="kort-acc-sum">
-          <span>Viðbætur (OSM)</span>
-          <span class="kort-acc-hint">Overpass</span>
-        </summary>
-        <div class="kort-acc-box">
-          <button class="kort-panel-item" type="button" data-addon="air">Flugvellir + þyrlupallar</button>
-          <button class="kort-panel-item" type="button" data-addon="harbors">Hafnir + smábátahafnir</button>
-          <button class="kort-panel-item" type="button" data-addon="fuel">Bensínstöðvar</button>
-          <button class="kort-panel-item" type="button" data-addon="huts">Skálar + skjól</button>
-          <button class="kort-panel-item" type="button" data-addon="lights">Vitar</button>
-          <button class="kort-panel-item" type="button" data-addon="peaks">Fjallatindar</button>
-          <button class="kort-panel-item" type="button" data-addon="roads">Vegagrind (OSM)</button>
-          <button class="kort-panel-item" type="button" data-addon="waterfalls">Fossar</button>
-          <button class="kort-panel-item" type="button" data-addon="caves">Hellar</button>
-          <button class="kort-panel-item" type="button" data-addon="viewpoints">Útsýnispunktar</button>
-          <button class="kort-panel-item" type="button" data-addon="hotsprings">Heitar laugar / uppsprettur</button>
-
-          <p class="kort-panel-note" style="margin: 8px 2px 0;">
-            Ath: Virkjar aðeins þegar þú zoomar nægilega inn (til að hlífa Overpass).
-          </p>
-        </div>
-      </details>
-
-      <!-- Accordion: Live (rauntími) -->
-      <details class="kort-acc" data-acc>
-        <summary class="kort-acc-sum">
-          <span>Live</span>
-          <span class="kort-acc-hint">rauntími</span>
-        </summary>
-        <div class="kort-acc-box">
-          <button class="kort-panel-item" type="button" data-live="flights">Flugvélar (ADS-B)</button>
-          <!-- IMPORTANT: ekki nota "roads" hér, það rekst á OSM roads -->
-          <button class="kort-panel-item" type="button" data-addon="roadcond">Færð á vegum (Vegagerðin)</button>
-          <button class="kort-panel-item" type="button" data-live="weather">Veður (overlay)</button>
-
-          <p class="kort-panel-note">
-            Live-lög eru “létt” í UI, en þurfa sér API/caching (og eru mismunandi eftir gagnagjafa).
-          </p>
-        </div>
-      </details>
-
-      <!-- Accordion: Viðmót -->
-      <details class="kort-acc" data-acc>
-        <summary class="kort-acc-sum">
-          <span>Viðmót</span>
-          <span class="kort-acc-hint">Stillingar</span>
-        </summary>
-        <div class="kort-acc-box">
-          <button class="kort-panel-item" type="button" id="kortGoHome">Sýna allt Ísland (home)</button>
-          <button class="kort-panel-item" type="button" id="kortUseLocation">Nota staðsetningu</button>
-        </div>
-      </details>
-
-      <!-- Accordion: Kort-útlit -->
-      <details class="kort-acc" data-acc>
-        <summary class="kort-acc-sum">
-          <span>Kort-útlit</span>
-          <span class="kort-acc-hint" id="kortHintStyle">Street</span>
-        </summary>
-        <div class="kort-acc-box">
-          <button class="kort-panel-item" type="button" data-style="street">Street (OSM)</button>
-          <button class="kort-panel-item" type="button" data-style="topo">Topo</button>
-          <button class="kort-panel-item" type="button" data-style="satellite">Satellite</button>
-        </div>
-      </details>
-
-      <p class="kort-panel-note">
-        Minni hávaði, meiri stjórn. “Modes” og “viðbætur” eru stækkanleg.
-      </p>
-    </div>
-  </aside>
-
-  <!-- Search overlay (opened by 🔍 control) -->
-  <div id="kortSearchOverlay" class="kort-search-ov" hidden aria-hidden="true">
-    <div class="kort-search-ov-card" role="dialog" aria-label="Leita á korti">
-      <div class="kort-search-ov-head">
-        <div class="kort-search-ov-title">Leit</div>
-        <button id="kortSearchOvClose" class="kort-search-ov-x" type="button" aria-label="Loka">×</button>
+    <h2>Kennileiti</h2>
+    <button class="map-layer" type="button" data-wrecks aria-pressed="false">Skipsflök</button>
+    <details class="map-layer-group"><summary>Staðir úr OpenStreetMap</summary>
+      <p>Færðu kortið nær til að sjá staði á svæðinu.</p>
+      <div class="map-layer-list"><button type="button" class="map-layer" data-addon="air" aria-pressed="false">Flugvellir og þyrlupallar</button>
+<button type="button" class="map-layer" data-addon="harbors" aria-pressed="false">Hafnir og smábátahafnir</button>
+<button type="button" class="map-layer" data-addon="fuel" aria-pressed="false">Bensínstöðvar</button>
+<button type="button" class="map-layer" data-addon="huts" aria-pressed="false">Skálar og skjól</button>
+<button type="button" class="map-layer" data-addon="lights" aria-pressed="false">Vitar</button>
+<button type="button" class="map-layer" data-addon="peaks" aria-pressed="false">Fjallatindar</button>
+<button type="button" class="map-layer" data-addon="roads" aria-pressed="false">Vegagrind</button>
+<button type="button" class="map-layer" data-addon="waterfalls" aria-pressed="false">Fossar</button>
+<button type="button" class="map-layer" data-addon="caves" aria-pressed="false">Hellar</button>
+<button type="button" class="map-layer" data-addon="viewpoints" aria-pressed="false">Útsýnispunktar</button>
+<button type="button" class="map-layer" data-addon="hotsprings" aria-pressed="false">Heitar laugar / uppsprettur</button></div>
+    </details>
+    <details class="map-layer-group"><summary>Rauntímalög</summary>
+      <p>Færð og flugumferð geta verið ófullkomin eða seinkað. Notaðu <a href="https://umferdin.is/">umferdin.is</a> fyrir opinberar færðarupplýsingar.</p>
+      <div class="map-layer-list">
+        <button type="button" class="map-layer" data-addon="flights" aria-pressed="false">Flugvélar</button>
+        <button type="button" class="map-layer" data-addon="roadcond" aria-pressed="false">Færð á vegum</button>
       </div>
-
-      <form class="kort-search kort-search-ov-form" id="kortSearchFormOv" role="search">
-        <input
-          id="kortSearchOv"
-          name="q"
-          type="search"
-          placeholder="Leita að heimilisfangi eða stað…"
-          autocomplete="off"
-          aria-label="Leita á korti"
-          enterkeyhint="search"
-          inputmode="search"
-        />
-      </form>
-
-      <div class="kort-search-ov-hint">
-        Ýttu á Enter til að leita. Veldu niðurstöðu ef fleiri en ein.
-      </div>
-    </div>
+    </details>
+    <details class="map-layer-group"><summary>Um kortið</summary><p>Götukort: OpenStreetMap. Loftmyndir: Esri. Staðsetning er aðeins sótt þegar þú velur það.</p></details>
+    <p id="mapLayerStatus" role="status" class="map-layer-status"></p>
   </div>
-
-  <div id="kortPanelBackdrop" class="kort-panel-backdrop" hidden></div>
-
-  <!-- MapLibre JS -->
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-
-<!-- Core -->
-<script src="/assets/js/pages/kort.js" defer></script>
-<script src="/assets/js/pages/kort.styles.js" defer></script>
-
-<!-- Modules -->
-<script src="/assets/js/pages/kort.modes.js" defer></script>
-<script src="/assets/js/pages/kort.routing.js" defer></script>
-<script src="/assets/js/pages/kort.measure.js" defer></script>
-<script src="/assets/js/pages/kort.crosshair.js" defer></script>
-
-<!-- Live (one manager) -->
-<script src="/assets/js/pages/kort.addons.js" defer></script>
-
-<!-- Overpass -->
-<script src="/assets/js/pages/kort.addons.overpass.js" defer></script>
-
-<!-- UI -->
-<script src="/assets/js/pages/kort.menu.js" defer></script>
-<script src="/assets/js/pages/kort.search.overlay.js" defer></script>
-<script src="/assets/js/pages/kort.search.js" defer></script>
-<script src="/assets/js/pages/kort.controls.js" defer></script>
-
+</dialog>
+<dialog id="kortSearchOverlay" class="map-dialog search-dialog" aria-labelledby="searchTitle">
+  <div class="map-dialog-head"><div><span class="map-kicker">FINNDU STAÐ</span><h1 id="searchTitle">Leita á Íslandi</h1></div><button id="kortSearchOvClose" type="button" class="map-close" aria-label="Loka">×</button></div>
+  <div class="map-dialog-body">
+    <form id="kortSearchFormOv" class="map-search-form" role="search">
+      <label class="map-sr" for="kortSearchOv">Staður eða heimilisfang</label>
+      <input id="kortSearchOv" name="q" type="search" placeholder="T.d. Drangey" enterkeyhint="search" required autofocus>
+      <button type="submit">Leita</button>
+    </form>
+    <p id="mapSearchStatus" class="map-search-status" role="status">Sláðu inn stað eða heimilisfang.</p>
+    <ul id="mapSearchResults" class="map-search-results" aria-label="Leitarniðurstöður"></ul>
+  </div>
+</dialog>
+<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script defer src="/assets/js/pages/kort.js"></script>
+<script defer src="/assets/js/pages/kort.styles.js"></script>
+<script defer src="/assets/js/pages/kort.modes.js"></script>
+<script defer src="/assets/js/pages/kort.routing.js"></script>
+<script defer src="/assets/js/pages/kort.measure.js"></script>
+<script defer src="/assets/js/pages/kort.crosshair.js"></script>
+<script defer src="/assets/js/pages/kort.addons.js"></script>
+<script defer src="/assets/js/pages/kort.addons.overpass.js"></script>
+<script defer src="/assets/js/pages/kort.menu.js"></script>
+<script defer src="/assets/js/pages/kort.search.js"></script>
+<script defer src="/assets/js/pages/kort.controls.js"></script>
 </body>
 </html>
