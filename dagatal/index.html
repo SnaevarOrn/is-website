@@ -1,206 +1,72 @@
-<!-- dagatal/index.html -->
 <!doctype html>
 <html lang="is" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ís.is - Dagatal</title>
-  <meta name="description" content="Íslenskt dagatal með frídögum og merkisdögum, sýnir hvernig frídagar falla á virka daga eða helgar – fram og aftur í tímann.">
-  <meta name="theme-color" content="#000000" id="metaThemeColor">
-
-  <!-- Theme ASAP -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Íslenskt dagatal með frídögum, merkisdögum og vikunúmerum. Sjáðu hvenær næsta frí er og á hvaða vikudag það lendir.">
+  <meta name="theme-color" content="#0b1118" id="metaThemeColor">
+  <title>Dagatal · ís.is</title>
   <script src="/assets/js/prefs.js"></script>
-  <script>
-    if (window.prefs && typeof prefs.applyThemeFromStorage === "function") {
-      prefs.applyThemeFromStorage();
-    }
-  </script>
-
-  <!-- Shared CSS -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="/assets/css/pages/dagatal.css">
-
-  <!-- Shared JS -->
-  <script defer src="/assets/js/utils.js"></script>
-  <script defer src="/assets/js/theme.js"></script>
-
-  <!-- Page JS -->
+  <script>try { window.prefs?.applyThemeFromStorage(); } catch {}</script>
+  <link rel="stylesheet" href="./calendar-v2.css">
   <script defer src="/assets/js/pages/dagatal/dates.js?v=1"></script>
   <script defer src="/assets/js/pages/dagatal/holidays.js?v=1"></script>
-  <script defer src="/assets/js/pages/dagatal/render.js?v=1"></script>
-  <script defer src="/assets/js/pages/dagatal/ui.js?v=1"></script>
+  <script defer src="./calendar-v2.js"></script>
 </head>
-
 <body>
-  <header class="topbar">
-    <!-- TOP ROW -->
-    <div class="topbar-inner">
-      <button class="btn" id="backBtn" title="Forsíða" type="button">← <span style="opacity:.9">Forsíða</span></button>
-
-      <!-- YEAR NAV -->
-      <div class="year-nav title-wrap" id="titleWrap">
-        <button class="btn" id="prevYear" title="Fyrra ár" type="button">‹</button>
-        <div class="year" id="yearLabel" title="Velja ár">2025</div>
-        <button class="btn" id="nextYear" title="Næsta ár" type="button">›</button>
-
-        <div class="year-pop" id="yearPop" aria-hidden="true">
-          <div class="row">
-            <input id="yearInput" type="number" inputmode="numeric" />
-            <button class="btn" id="goYearBtn" type="button">Fara</button>
-          </div>
-          <div class="row" style="justify-content:space-between;">
-            <button class="chip" type="button" data-jump="-10">-10</button>
-            <button class="chip" type="button" data-jump="10">+10</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Menu -->
-      <div class="menu-wrap">
-        <button class="menu-btn" id="menuBtn" aria-label="Valmynd" type="button">
-          <div class="burger" aria-hidden="true"><span></span><span></span><span></span></div>
-        </button>
-        <div class="menu-pop" id="menuPop" role="menu" aria-label="Valmynd">
-          <button class="menu-item" id="menuSettings" type="button">Stillingar <small>⚙︎</small></button>
-          <button class="menu-item" id="menuContact" type="button">Hafa samband <small>✉︎</small></button>
-        </div>
-      </div>
-    </div>
-
-    <!-- SUBBAR -->
-    <div class="subbar">
-      <div class="subbar-inner">
-        <div class="subrow subrow--year">
-          <div class="yr-left">
-            <!-- Dropdown for Months/Weeks/Year -->
-            <div class="view-select">
-              <select id="viewSelect" class="chip chip--ghost" aria-label="Sýn">
-                <option value="months">Mánuðir</option>
-                <option value="weeks">Vikur</option>
-                <option value="year">Ár</option>
-              </select>
-            </div>
-
-            <button class="chip chip--ghost" id="todayChip" type="button" title="Í dag">Í dag</button>
-          </div>
-
-          <div class="yr-right">
-            <button class="btn btn--ghost" id="holidaysToggleBtn" type="button" title="Skoða frídaga">Skoða frídaga</button>
-          </div>
-        </div>
-
-        <div class="dowwrap">
-  <button class="sub-indicator" id="monthLabel" type="button" title="Sýn">janúar</button>
-
-  <!-- ✅ Holiday list filters moved DOWN here (next to “Frídagar”) -->
-  <div class="holi-filters" id="holiFilters" aria-label="Síur frídaga" style="display:none;">
-    <label class="mini-check">
-      <input type="checkbox" id="filterHoliday" checked />
-      <span>Frídagar</span>
-    </label>
-    <label class="mini-check">
-      <input type="checkbox" id="filterOther" checked />
-      <span>Aðrir</span>
-    </label>
-  </div>
-
-  <!-- ✅ NEW: info bubble (right side of the checkmarks) -->
-  <button class="info-btn info-btn--header" id="holidayInfoBtn" type="button"
-          aria-label="Upplýsingar um frídaga og stórhátíðir" title="Upplýsingar">
-    i
-  </button>
-
-  <div class="dowbar" id="dowBar">
-    <div>mán</div><div>þri</div><div>mið</div><div>fim</div><div>fös</div><div>lau</div><div>sun</div>
-  </div>
-</div>
-      </div>
-    </div>
+  <header class="site">
+    <a class="brand" href="/" aria-label="ís.is, forsíða">ís<span>.</span>is</a>
+    <nav aria-label="Sýn dagatals">
+      <button type="button" data-view="month" aria-pressed="true">Mánuður</button>
+      <button type="button" data-view="holidays" aria-pressed="false">Frídagar</button>
+    </nav>
+    <button type="button" id="settings" class="icon" aria-label="Valmynd dagatals" title="Valmynd dagatals"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
-
-  <div class="overlay" id="overlay"></div>
-
-  <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Stillingar">
-    <div class="sheet-header">
-      <div class="sheet-title">Stillingar</div>
-      <button class="btn" id="closeSheet" title="Loka" type="button">✕</button>
-    </div>
-
-    <div class="sheet-body">
-      <div class="group">
-        <h4>Merkingar</h4>
-
-        <div class="toggle">
-          <label><input type="checkbox" id="toggleHolidays" /> Lögbundnir frídagar</label>
-        </div>
-
-        <div class="toggle">
-          <label><input type="checkbox" id="toggleSpecial" /> Merkisdagar (án emoji)</label>
-        </div>
-
-        <div class="toggle">
-          <label><input type="checkbox" id="toggleMoon" /> Tungl (🌕 / 🌑)</label>
+  <main class="layout">
+    <section class="panel calendar" aria-labelledby="viewTitle">
+      <div class="section-top"><h1>Íslenskt dagatal</h1><button type="button" id="today" class="today">Í dag</button></div>
+      <div class="period">
+        <div><h2 id="viewTitle"></h2><p id="viewNote"></p></div>
+        <div class="navigation">
+          <button type="button" id="previous" class="icon">‹</button>
+          <button type="button" id="jump" class="icon" aria-label="Velja mánuð og ár" title="Velja mánuð og ár"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4m8-4v4"/></svg></button>
+          <button type="button" id="next" class="icon">›</button>
         </div>
       </div>
-    </div>
-  </aside>
-
-  <main class="wrap">
-    <div id="calendar"></div>
-    <div class="footer">ís.is — dagatal protótýpa</div>
+      <p class="sr" id="announcement" aria-live="polite"></p>
+      <div id="content"></div>
+    </section>
+    <aside class="panel upcoming" aria-labelledby="upcomingTitle">
+      <div class="section-top"><h2 id="upcomingTitle">Næstu frídagar</h2></div>
+      <ul id="upcomingList" class="agenda upcoming-list"></ul>
+      <button type="button" id="allHolidays" class="more">Sjá alla frídaga <span aria-hidden="true">↗</span></button>
+    </aside>
   </main>
-
-  <!-- INFO MODAL -->
-  <div class="i-overlay" id="iOverlay" role="dialog" aria-modal="true" aria-labelledby="iTitle">
-    <div class="i-modal">
-      <div class="i-modal-h">
-        <b id="iTitle">Upplýsingar</b>
-        <button class="i-close" id="iCloseBtn" aria-label="Loka" type="button">✕</button>
+  <noscript><p class="fallback">Kveiktu á JavaScript til að nota dagatalið.</p></noscript>
+  <dialog id="dayDialog" aria-labelledby="dayTitle">
+    <form method="dialog" class="dialog-head"><h2 id="dayTitle"></h2><button class="icon" aria-label="Loka" autofocus>×</button></form>
+    <div id="dayBody" class="dialog-body"></div>
+  </dialog>
+  <dialog id="jumpDialog" aria-labelledby="jumpTitle">
+    <form method="dialog" class="dialog-head"><h2 id="jumpTitle">Fara á dagsetningu</h2><button class="icon" aria-label="Loka">×</button></form>
+    <form id="jumpForm" class="dialog-body">
+      <div class="fields">
+        <label>Mánuður<select id="jumpMonth"></select></label>
+        <label>Ár<input id="jumpYear" type="number" min="1583" max="9999" required inputmode="numeric" autofocus></label>
       </div>
-
-      <div class="i-body">
-        <div class="i-muted" id="iMeta"></div>
-        <div class="i-summary" id="iSummary"></div>
-        <div class="i-text" id="iText"></div>
-
-        <div class="i-muted" style="margin-top:8px;">Heimildir</div>
-        <ul class="i-sources" id="iSources"></ul>
+      <button class="more" type="submit">Fara</button>
+    </form>
+  </dialog>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form method="dialog" class="dialog-head"><h2 id="settingsTitle">Valmynd dagatals</h2><button class="icon" aria-label="Loka" autofocus>×</button></form>
+    <div class="dialog-body settings-body">
+      <div class="view-options" aria-label="Fleiri sýnir">
+        <button type="button" data-view="weeks">Vikur</button><button type="button" data-view="year">Ársyfirlit</button>
       </div>
+      <h3>Merkingar í dagatali</h3>
+      <label><input type="checkbox" id="showSpecial" checked> Merkisdagar</label>
+      <label><input type="checkbox" id="showMoon"> Tunglfasar <small>(nálgun)</small></label>
     </div>
-  </div>
-
-  <!-- Contact modal -->
-  <div class="c-overlay" id="cOverlay" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
-    <div class="c-modal">
-      <div class="c-modal-h">
-        <b id="contactTitle">Hafa samband</b>
-        <button class="c-close" id="cCloseBtn" aria-label="Loka" type="button">✕</button>
-      </div>
-
-      <form class="c-form" id="contactForm" autocomplete="on">
-        <div class="c-row">
-          <div>
-            <label for="cName">Nafn</label>
-            <input id="cName" name="name" required placeholder="Nafn" />
-          </div>
-          <div>
-            <label for="cEmail">Tölvupóstur</label>
-            <input id="cEmail" name="email" type="email" required placeholder="nafn@dæmi.is" />
-          </div>
-        </div>
-
-        <div>
-          <label for="cMessage">Erindi</label>
-          <textarea id="cMessage" name="message" required placeholder="Skrifaðu erindið hér..."></textarea>
-        </div>
-
-        <button class="c-send" type="submit">Senda</button>
-        <div class="c-status" id="cStatus"></div>
-      </form>
-    </div>
-  </div>
+  </dialog>
 </body>
 </html>
