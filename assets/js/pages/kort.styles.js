@@ -137,7 +137,7 @@
     if (key === currentKey) return currentKey;
 
     try {
-      map.setStyle(STYLES[key].style);
+      map.setStyle(STYLES[key].style, {diff:false});
       await waitStyleLoaded();
       currentKey = key;
       store(key);
