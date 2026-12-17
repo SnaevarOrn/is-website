@@ -102,7 +102,7 @@ a{color:inherit}
 .kort-map .maplibregl-ctrl-attrib{max-width:calc(100vw - 132px);font-size:10px;line-height:1.45;padding:2px 5px}
 </style>
 <link rel="stylesheet" href="/kort/game-leaflet-1.9.4.css">
-<link rel="stylesheet" href="/kort/game-v1.css">
+<link rel="stylesheet" href="/kort/game-v2.css">
 </head>
 <body class="map-page">
 <main id="mapShell" class="map-shell" aria-label="Íslandskort">
@@ -181,6 +181,8 @@ a{color:inherit}
     <fieldset><legend>Flokkur</legend><div class="game-choices">
       <label><input type="radio" name="gameType" value="towns" checked><span>Bæir</span></label>
       <label><input type="radio" name="gameType" value="glaciers"><span>Jöklar</span></label>
+      <label><input type="radio" name="gameType" value="fjords"><span>Firðir</span></label>
+      <label><input type="radio" name="gameType" value="islands"><span>Eyjar</span></label>
     </div></fieldset>
     <label for="gameDifficulty">Erfiðleikastig</label>
     <select id="gameDifficulty" name="gameDifficulty"><option value="easy">Auðvelt</option><option value="medium">Miðlungs</option><option value="hard">Erfitt</option></select>
@@ -188,21 +190,23 @@ a{color:inherit}
     <p class="game-setup-explain">Fimm umferðir á korti án örnefna. Veldu punkt, staðfestu og sjáðu hversu nálægt þú varst.</p>
     <button type="submit" class="game-primary" id="gameStart">Hefja leik</button>
     <p id="gameSetupStatus" role="status" hidden></p>
-    <details class="map-layer-group"><summary>Gögn og stigagjöf</summary><p>Allt að 100 stig í umferð, eftir vegalengd í beinni línu. Fyrir jökla er miðað við viðmiðunarpunkt með svigrúmi eftir stærð. Íbúafjöldi miðast við <a href="https://px.hagstofa.is/pxis/pxweb/is/Ibuar/Ibuar__mannfjoldi__2_byggdir__Byggdakjarnar/MAN030102.px/">byggðakjarna Hagstofunnar 1. janúar 2026</a>. Staðsetningar: <a href="https://www.geonames.org/export/">GeoNames</a> (CC BY 4.0).</p></details>
+    <details class="map-layer-group"><summary>Gögn og stigagjöf</summary><p>Allt að 100 stig í umferð, eftir vegalengd í beinni línu. Innan afmarkaðs svæðis færðu 100%. Þar sem engin útlína er til er notaður viðmiðunarpunktur með svigrúmi eftir stærð. Íbúafjöldi miðast við <a href="https://px.hagstofa.is/pxis/pxweb/is/Ibuar/Ibuar__mannfjoldi__2_byggdir__Byggdakjarnar/MAN030102.px/">byggðakjarna Hagstofunnar 1. janúar 2026</a>. Staðsetningar: <a href="https://www.geonames.org/export/">GeoNames</a>. Viðmiðunarsvæði og örnefni: <a href="https://www.natt.is/is/midlun/opin-gogn">Náttúrufræðistofnun</a> (IS 50V; CC BY 4.0). Svæðin eru einfölduð fyrir leikinn.</p></details>
   </form>
 </dialog>
 <section class="game-screen" id="gameScreen" aria-label="Kortaleikur" hidden>
   <div id="gameMap" aria-label="Kort til að giska á staðsetningu"></div>
   <header class="game-top">
-    <div class="game-heading">
-      <p id="gameProgress" class="map-kicker"></p><h1 id="gamePrompt" tabindex="-1"></h1>
-      <span id="gameScore" class="game-score"></span>
-    </div>
     <button id="gameExit" type="button" class="map-close" aria-label="Loka leik og fara aftur á kortið" title="Loka leik">×</button>
   </header>
   <div id="gameReticle" aria-hidden="true">+</div>
   <footer class="game-bottom" id="gameBottom">
+    <div class="game-card-meta"><p id="gameProgress" class="map-kicker"></p><span id="gameScore" class="game-score"></span></div>
+    <h1 id="gamePrompt" tabindex="-1"></h1>
     <p id="gameFeedback" role="status"></p>
+    <div id="gameSummary" hidden>
+      <p class="game-summary-legend"><span><i aria-hidden="true"></i> Gisk</span><span><i aria-hidden="true"></i> Réttur staður</span><button id="gameShowAll" type="button">Sýna öll gisk</button></p>
+      <ol id="gameSummaryList" aria-label="Niðurstöður eftir umferð"></ol>
+    </div>
     <div class="game-actions">
       <button type="button" id="gameCenter" class="game-secondary">Velja miðju</button>
       <button type="button" id="gameConfirm" class="game-primary" disabled>Staðfesta gisk</button>
@@ -212,7 +216,7 @@ a{color:inherit}
     </div>
   </footer>
 </section>
-<script defer src="/kort/game-v1.js"></script>
+<script defer src="/kort/game-v2.js"></script>
 
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/assets/js/pages/kort.js?v=20261217b"></script>
@@ -228,3 +232,4 @@ a{color:inherit}
 <script defer src="/assets/js/pages/kort.controls.js?v=20261217b"></script>
 </body>
 </html>
+
