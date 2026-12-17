@@ -12,6 +12,8 @@
   const SRC_ID = "kort-measure";
   const LINE_ID = "kort-measure-line";
 
+  const help=document.getElementById("kortMeasureHelp");
+  const say=message=>{help.textContent=message;help.hidden=!message;};
   let enabled = false;
   let a = null; // {lng,lat}
   let b = null; // {lng,lat}
@@ -65,7 +67,7 @@
         type: "line",
         source: SRC_ID,
         paint: {
-          "line-color": "#111",
+          "line-color": "#ffb35a",
           "line-width": 2.5,
           "line-opacity": 0.9,
           "line-dasharray": [2, 2]
@@ -105,12 +107,16 @@
 
   async function updatePopup(finalB) {
     if (!a || !finalB) return;
+    const first = a;
+    function stillCurrent(){return enabled && a===first && b===finalB;}
 
     const distM = haversineM(a, finalB);
     const distKm = distM / 1000;
 
-    const elevA = await fetchElev(a.lat, a.lng);
-    const elevB = await fetchElev(finalB.lat, finalB.lng);
+    openPopup((first.lng+finalB.lng)/2,(first.lat+finalB.lat)/2,
+      '<div class="kort-popup-title">Vegalengd í beinni línu</div><div class="kort-popup-sub"><b>'+distKm.toFixed(2)+' km</b> · sæki hæð</div>');
+    const [elevA,elevB] = await Promise.all([fetchElev(first.lat,first.lng),fetchElev(finalB.lat,finalB.lng)]);
+    if (!stillCurrent()) return;
 
     const ea = (elevA === null) ? "—" : String(Math.round(elevA)) + " m";
     const eb = (elevB === null) ? "—" : String(Math.round(elevB)) + " m";
@@ -120,10 +126,10 @@
 
     const html =
       `<div class="kort-popup">` +
-        `<div class="kort-popup-title">Mæling A → B</div>` +
+        `<div class="kort-popup-title">Vegalengd í beinni línu</div>` +
         `<div class="kort-popup-sub">Vegalengd: <b>${distKm.toFixed(2)} km</b> (${Math.round(distM)} m)</div>` +
         `<div class="kort-popup-meta">Hæð A: ${ea} · Hæð B: ${eb} · Δ: ${diff}</div>` +
-        `<div class="kort-popup-coord">A: ${a.lat.toFixed(5)}, ${a.lng.toFixed(5)}<br>B: ${finalB.lat.toFixed(5)}, ${finalB.lng.toFixed(5)}</div>` +
+
       `</div>`;
 
     const midLng = (a.lng + finalB.lng) / 2;
@@ -148,7 +154,9 @@
     enabled = true;
 
     clearUI();
-    ensureLineLayer();
+    try {ensureLineLayer();} catch {}
+    say("Veldu upphafspunkt á kortinu.");
+    document.dispatchEvent(new Event("kort:tools"));
 
     onClick = (e) => {
       const lng = e.lngLat.lng;
@@ -156,6 +164,7 @@
 
       if (!a) {
         setA(lng, lat);
+        say("Veldu endapunkt á kortinu.");
         setLine([[lng, lat], [lng, lat]]);
         return;
       }
@@ -163,12 +172,14 @@
       if (!b) {
         setB(lng, lat);
         setLine([[a.lng, a.lat], [lng, lat]]);
+        say("Veldu annan punkt til að hefja nýja mælingu.");
         updatePopup(b);
         return;
       }
 
       // third click: reset and set new A
       clearUI();
+      say("Veldu endapunkt á kortinu.");
       setA(lng, lat);
       setLine([[lng, lat], [lng, lat]]);
     };
@@ -184,16 +195,13 @@
       try {
         const m = haversineM(a, { lng, lat });
         const km = (m / 1000).toFixed(2);
-        const el = document.getElementById("kortState");
-        if (el) el.textContent = `Mæling: ${km} km (smelltu til að setja B)`;
+        say(km + " km · veldu endapunkt");
       } catch {}
     };
 
     map.on("click", onClick);
     map.on("mousemove", onMove);
 
-    const el = document.getElementById("kortState");
-    if (el) el.textContent = "Mæling: smelltu á A og B (þriðji smellur endurstillir).";
 
     return true;
   }
@@ -207,8 +215,8 @@
 
     clearUI();
 
-    const el = document.getElementById("kortState");
-    if (el) el.textContent = "—";
+    say("");
+    document.dispatchEvent(new Event("kort:tools"));
 
     return false;
   }

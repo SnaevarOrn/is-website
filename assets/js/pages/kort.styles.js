@@ -40,17 +40,17 @@
 
   const STYLES = {
     street: {
-      name: "Street (OSM)",
+      name: "Götukort",
       // Use the original style (your real street style) if available.
       // Only fallback to demo if we *cannot* determine the initial style.
       style: INITIAL_STYLE || "https://demotiles.maplibre.org/style.json"
     },
 
     satellite: {
-      name: "Satellite",
+      name: "Loftmynd",
       style: {
         version: 8,
-        name: "Satellite",
+        name: "Loftmynd",
         sources: {
           esri: {
             type: "raster",
@@ -58,7 +58,7 @@
               "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
             ],
             tileSize: 256,
-            attribution: "© Esri"
+            attribution: '© Esri · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'
           }
         },
         layers: [{ id: "sat", type: "raster", source: "esri" }]
@@ -136,12 +136,11 @@
 
     if (key === currentKey) return currentKey;
 
-    currentKey = key;
-    store(key);
-
     try {
-      map.setStyle(STYLES[key].style);
+      map.setStyle(STYLES[key].style, {diff:false});
       await waitStyleLoaded();
+      currentKey = key;
+      store(key);
       await afterApply();
     } catch (e) {
       console.warn("kort.styles set failed:", e);
@@ -152,7 +151,7 @@
 
   function set(key) {
     // Returns a Promise that resolves to the final currentKey.
-    chain = chain.then(() => doSet(key));
+    chain = chain.catch(() => currentKey).then(() => doSet(key));
     return chain;
   }
 

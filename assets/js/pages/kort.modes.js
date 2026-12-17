@@ -27,11 +27,10 @@
     current = Object.assign({ id }, next || {});
 
     if (current && typeof current.setup === "function") {
-      try { await current.setup({ map }); } catch (e) { console.warn(e); }
+      try { await current.setup({ map }); }
+      catch (e) { current = {id:"default",...modes.get("default")}; throw e; }
     }
 
-    const elState = document.getElementById("kortState");
-    if (elState) elState.textContent = `Hamur: ${id}`;
   }
 
   /* =========================
@@ -43,25 +42,11 @@
   });
 
   /* =========================
-     Placeholders (later)
-     ========================= */
-  register("quiz_towns", {
-    setup() { alert("Leikjahamur (bæir) — kemur næst. 🙂"); },
-    teardown() {}
-  });
-
-  register("quiz_glaciers", {
-    setup() { alert("Leikjahamur (jöklar) — kemur næst. ❄️"); },
-    teardown() {}
-  });
-
-  /* =========================
      WRECKS (real)
      ========================= */
   register("wrecks", (() => {
     const SOURCE_ID = "wrecks";
     const LAYER_ID = "wrecks-points";
-    const LAYER_LABEL_ID = "wrecks-labels";
 
     let onMoveCursor = null;
     let onLeaveCursor = null;
@@ -82,9 +67,6 @@
       // Source
       if (!map.getSource(SOURCE_ID)) {
         map.addSource(SOURCE_ID, { type: "geojson", data: data });
-      } else {
-        const src = map.getSource(SOURCE_ID);
-        if (src && typeof src.setData === "function") src.setData(data);
       }
 
       // Points layer
@@ -95,32 +77,14 @@
           source: SOURCE_ID,
           paint: {
             "circle-radius": 7,
+            "circle-color": "#e39243",
+            "circle-stroke-color": "#122734",
             "circle-stroke-width": 2,
             "circle-opacity": 0.92
           }
         });
       }
 
-      // Labels (readable)
-      if (!map.getLayer(LAYER_LABEL_ID)) {
-        map.addLayer({
-          id: LAYER_LABEL_ID,
-          type: "symbol",
-          source: SOURCE_ID,
-          layout: {
-            "text-field": ["get", "name"],
-            "text-size": 12,
-            "text-offset": [0, 1.2],
-            "text-anchor": "top",
-            "text-optional": true
-          },
-          paint: {
-            "text-color": "#111",
-            "text-halo-color": "rgba(255,255,255,.9)",
-            "text-halo-width": 2
-          }
-        });
-      }
     }
 
     function setPointerCursor() {
@@ -190,7 +154,6 @@
           img +
           meta +
           sources +
-          `<div class="kort-popup-coord">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</div>` +
         `</div>`;
 
       if (popup) popup.remove();
@@ -205,7 +168,7 @@
         const data = await loadGeoJSON();
 
         if (!map.isStyleLoaded()) {
-          await new Promise((r) => map.once("load", r));
+          await new Promise(resolve => {const timer=setTimeout(done,3000);function done(){clearTimeout(timer);map.off("style.load",done);resolve();}map.once("style.load",done);});
         }
 
         ensureLayers(data);
@@ -214,7 +177,7 @@
         onStyleData = () => {
           try { ensureLayers(data); } catch (e) {}
         };
-        map.on("styledata", onStyleData);
+        map.on("style.load", onStyleData);
 
         // Cursor + click
         onMoveCursor = () => setPointerCursor();
@@ -234,21 +197,18 @@
           map.fitBounds(window.KORT_ICELAND_BOUNDS, { padding: 50, duration: 900, essential: true });
         }
 
-        const elState = document.getElementById("kortState");
-        if (elState) elState.textContent = "Skipsflök: smelltu á punkt til að sjá upplýsingar.";
       },
 
       async teardown() {
         if (popup) { popup.remove(); popup = null; }
 
-        if (onStyleData) { map.off("styledata", onStyleData); onStyleData = null; }
+        if (onStyleData) { map.off("style.load", onStyleData); onStyleData = null; }
 
         if (onMoveCursor) { map.off("mouseenter", LAYER_ID, onMoveCursor); onMoveCursor = null; }
         if (onLeaveCursor) { map.off("mouseleave", LAYER_ID, onLeaveCursor); onLeaveCursor = null; }
         if (onClick) { map.off("click", LAYER_ID, onClick); onClick = null; }
 
         // Remove layers + source if present
-        if (map.getLayer(LAYER_LABEL_ID)) map.removeLayer(LAYER_LABEL_ID);
         if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
         if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
 

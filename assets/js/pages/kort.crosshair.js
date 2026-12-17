@@ -1,168 +1,83 @@
-// assets/js/pages/kort.crosshair.js
-// Crosshair toggle + center coord readout + elevation (throttled + cached).
-// Expects: window.kortMap exists.
-
 "use strict";
-
 (() => {
   const map = window.kortMap;
   if (!map) return;
-
-  const mapEl =
-    (typeof map.getContainer === "function")
-      ? map.getContainer()
-      : document.querySelector(".kort-map");
-
-  let on = false;
-
-  let timer = null;
-  let aborter = null;
-
-  const cache = new Map(); // key -> elevation_m
-
-  function makeKey(lat, lng) {
-    return lat.toFixed(5) + "," + lng.toFixed(5);
-  }
-
-  function setStatusLine(lat, lng, zoom, elevMeters) {
-    const el = document.getElementById("kortState");
-    const elAlt = document.getElementById("kortAlt");
-
-    const hud = document.querySelector(".kort-hud");
-if (hud) {
-  hud.hidden = !on;
-  hud.textContent =
-    "hæð: " +
-    (typeof elevMeters === "number"
-      ? Math.round(elevMeters) + " m"
-      : "—");
-}
-
-    if (elAlt) {
-      elAlt.hidden = !on;
-      elAlt.textContent =
-        "hæð: " +
-        (typeof elevMeters === "number"
-          ? Math.round(elevMeters) + " m"
-          : "—");
-    }
-
-    if (!el) return;
-
-    const z = (typeof zoom === "number") ? zoom.toFixed(2) : "—";
-    el.textContent =
-      "miðja: " +
-      lat.toFixed(5) +
-      ", " +
-      lng.toFixed(5) +
-      " · zoom: " +
-      z;
-  }
-
-  async function fetchElev(lat, lng) {
-    const k = makeKey(lat, lng);
-    if (cache.has(k)) return cache.get(k);
-
-    if (aborter) {
-      try { aborter.abort(); } catch (e) {}
-    }
-    aborter = new AbortController();
-
-    const url =
-      "/api/elevation?lat=" +
-      encodeURIComponent(lat) +
-      "&lng=" +
-      encodeURIComponent(lng);
-
-    const res = await fetch(url, {
-      headers: { accept: "application/json" },
-      cache: "no-store",
-      signal: aborter.signal
-    });
-
-    if (!res.ok) throw new Error("elev_http_" + res.status);
-
-    const j = await res.json();
-    if (!j || j.ok !== true) throw new Error("elev_bad_payload");
-
-    const v =
-      typeof j.elevation_m === "number" ? j.elevation_m :
-      typeof j.meters === "number" ? j.meters :
-      typeof j.elevation === "number" ? j.elevation :
-      null;
-
-    if (typeof v !== "number") throw new Error("elev_missing_value");
-
-    cache.set(k, v);
-    return v;
-  }
-
-  function cancelPending() {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
-    if (aborter) {
-      try { aborter.abort(); } catch (e) {}
-      aborter = null;
-    }
-  }
-
-  function scheduleElev(lat, lng) {
-    if (timer) clearTimeout(timer);
-
-    timer = setTimeout(async () => {
-      if (!on) return;
-
-      try {
-        const elev = await fetchElev(lat, lng);
-        setStatusLine(lat, lng, map.getZoom(), elev);
-      } catch (e) {
-        setStatusLine(lat, lng, map.getZoom(), null);
-      }
-    }, 650);
-  }
-
-  function updateCoords() {
+  const panel = document.getElementById("kortCoords");
+  const marker = document.getElementById("kortCrossMarker");
+  const output = document.getElementById("kortState");
+  const alt = document.getElementById("kortAlt");
+  const btn = document.getElementById("btnCopyState");
+  let on = false, timer, controller, key = "", copyTimer;
+  const cache = new Map();
+  const center = () => {
     const c = map.getCenter();
-    const lat = c.lat;
-    const lng = c.lng;
-
-    setStatusLine(lat, lng, map.getZoom(), null);
-
-    if (!on) return;
-    scheduleElev(lat, lng);
+    return {lat:c.lat.toFixed(5),lng:c.lng.toFixed(5)};
+  };
+  function cancel(){
+    clearTimeout(timer);
+    controller?.abort();
+    controller = null;
   }
-
-  function setOn(next) {
-    on = !!next;
-
-    if (!on) cancelPending();
-
-    if (mapEl && mapEl.classList) {
-      mapEl.classList.toggle("kort-crosshair-on", on);
+  function paint(){
+    if (!on) return;
+    const {lat,lng} = center();
+    output.value = lat + ", " + lng;
+    if (key !== output.value) {
+      key = output.value;
+      alt.textContent = cache.has(key) ? "Hæð: " + cache.get(key) + " m" : "Hæð: —";
     }
-
-    updateCoords();
+  }
+  function lookup(){
+    cancel();
+    if (!on) return;
+    paint();
+    const {lat,lng} = center(), current = key;
+    if (cache.has(current)) {alt.textContent = "Hæð: " + cache.get(current) + " m"; return;}
+    timer = setTimeout(async () => {
+      if (!on || current !== key) return;
+      const req = new AbortController();
+      controller = req;
+      try {
+        const res = await fetch("/api/elevation?" + new URLSearchParams({lat,lng}),{signal:req.signal});
+        if (!res.ok) return;
+        const d = await res.json();
+        const elevation = d.elevation_m ?? d.meters ?? d.elevation;
+        if (!d.ok || !Number.isFinite(elevation)) return;
+        if (cache.size >= 100) cache.delete(cache.keys().next().value);
+        cache.set(current,Math.round(elevation));
+        if (on && current === key && !req.signal.aborted) alt.textContent = "Hæð: " + cache.get(current) + " m";
+      } catch {} finally { if (controller === req) controller = null; }
+    }, 550);
+  }
+  function set(next){
+    on = !!next;
+    panel.hidden = marker.hidden = !on;
+    if (on) lookup();
+    else {
+      cancel();
+      key = "";
+      output.value = "";
+      alt.textContent = "";
+      clearTimeout(copyTimer);
+      btn.textContent = "Afrita";
+    }
+    document.dispatchEvent(new Event("kort:tools"));
     return on;
   }
-
-  function toggle() { return setOn(!on); }
-  function get() { return on; }
-  function refresh() { updateCoords(); }
-
-  map.on("move", () => {
+  map.on("movestart",cancel);
+  map.on("move",paint);
+  map.on("moveend",lookup);
+  btn.addEventListener("click",async () => {
     if (!on) return;
-    const c = map.getCenter();
-    setStatusLine(c.lat, c.lng, map.getZoom(), null);
+    try {
+      await navigator.clipboard.writeText(output.value);
+      if (!on) return;
+      btn.textContent = "Afritað";
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {btn.textContent = "Afrita";},1250);
+    } catch {
+      window.kortNotify("Ekki tókst að afrita hnitin.");
+    }
   });
-
-  map.on("moveend", () => {
-    updateCoords();
-  });
-
-  // init OFF
-  setOn(false);
-
-  window.kortCrosshair = { toggle, get, set: setOn, refresh };
+  window.kortCrosshair = {get:()=>on,set,toggle:()=>set(!on),refresh:lookup};
 })();

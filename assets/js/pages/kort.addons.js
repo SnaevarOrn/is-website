@@ -73,23 +73,6 @@
         "poi-label"
       ]
     },
-    weather: {
-      label: "Veður",
-      minZoom: 0,
-      intervalMs: 600000, // 10 min, not used yet
-      // dummy, no map layer yet
-      url: () => "",
-      sourceId: "addon-weather",
-      layerId: "addon-weather-layer",
-      source: () => ({ type: "geojson", data: emptyFC() }),
-      layer: () => ({
-        id: "addon-weather-layer",
-        type: "circle",
-        source: "addon-weather",
-        paint: { "circle-radius": 0 }
-  })
-},
-
   };
 
   const state = {
@@ -365,7 +348,7 @@
   }
 
   // Heal after any style swaps / style reloads
-  map.on("styledata", scheduleStyleHeal);
+  map.on("style.load", scheduleStyleHeal);
 
   // Init from storage
   (function initFromStorage() {
@@ -381,10 +364,11 @@
 
 // NEW:
 window.kortAddonsLive = {
-  toggle,
-  isOn,
+  toggle: (key, forced) => toggle(key==="roadcond" ? "roads" : key, forced),
+  set: (key, on) => toggle(key==="roadcond" ? "roads" : key, !!on),
+  isOn: key => isOn(key==="roadcond" ? "roads" : key),
   refresh: refreshAllAfterStyle,
-  list: () => Object.keys(ADDONS)
+  list: () => ["flights","roadcond"]
 };
 
 })();

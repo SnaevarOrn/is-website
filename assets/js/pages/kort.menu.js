@@ -1,186 +1,47 @@
-// assets/js/pages/kort.menu.js
-// Kort — Hamburger panel UI + accordion + mode/style switching + addon toggles + checkmarks
-// Build-safe: no optional chaining
-
 "use strict";
-
 (() => {
   const panel = document.getElementById("kortPanel");
-  const backdrop = document.getElementById("kortPanelBackdrop");
-  const btnClose = document.getElementById("kortPanelClose");
-
-  if (!panel || !backdrop) return;
-
-  const details = Array.prototype.slice.call(panel.querySelectorAll("[data-acc]"));
-  const hintMode = document.getElementById("kortHintMode");
-  const hintStyle = document.getElementById("kortHintStyle");
-
-  // ✅ One API to rule them all (router created by addons.overpass.js)
-  const getAddons = () => window.kortAddons;
-
-  function setHintMode(id) {
-    if (!hintMode) return;
-    const map = {
-      default: "Venjulegt",
-      quiz_towns: "Bæir",
-      quiz_glaciers: "Jöklar",
-      wrecks: "Skipsflök"
-    };
-    hintMode.textContent = map[id] || id;
+  if (!window.kortMap || !panel) return;
+  const launcher = document.getElementById("openLayers");
+  const status = document.getElementById("mapLayerStatus");
+  const styleButtons = Array.from(panel.querySelectorAll("[data-style]"));
+  const overlays = Array.from(panel.querySelectorAll("[data-addon]"));
+  const wrecks = panel.querySelector("[data-wrecks]");
+  const pressed = (b,on) => b.setAttribute("aria-pressed",String(!!on));
+  function sync(){
+    for (const b of styleButtons) pressed(b,window.kortStyles.getCurrent()===b.dataset.style);
+    for (const b of overlays) pressed(b,window.kortAddons.isOn(b.dataset.addon));
+    pressed(wrecks,window.kortModes.getCurrent()==="wrecks");
   }
-
-  function setHintStyle(id) {
-    if (!hintStyle) return;
-    const map = { street: "Street", topo: "Topo", satellite: "Satellite", light: "Light", dark: "Dark" };
-    hintStyle.textContent = map[id] || id;
-  }
-
-  function setBtnState(btn, on) {
-    btn.classList.toggle("is-on", !!on);
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-  }
-
-  function isAddonOn(id) {
-    const ka = getAddons();
-    if (!ka || typeof ka.isOn !== "function") return false;
-    try { return !!ka.isOn(id); } catch { return false; }
-  }
-
-  function toggleAddon(id) {
-    const ka = getAddons();
-    if (!ka || typeof ka.toggle !== "function") return false;
-    try { return !!ka.toggle(id); } catch (e) { console.warn(e); return false; }
-  }
-
-  function syncAddonChecks() {
-    const btns = panel.querySelectorAll("[data-addon]");
-    for (let i = 0; i < btns.length; i++) {
-      const b = btns[i];
-      const id = b.getAttribute("data-addon");
-      if (!id) continue;
-      setBtnState(b, isAddonOn(id));
-    }
-  }
-
-  function open() {
-    panel.classList.add("is-open");
-    panel.setAttribute("aria-hidden", "false");
-    backdrop.hidden = false;
-    for (let i = 0; i < details.length; i++) details[i].open = false;
-    syncAddonChecks();
-  }
-
-  function close() {
-    panel.classList.remove("is-open");
-    panel.setAttribute("aria-hidden", "true");
-    backdrop.hidden = true;
-  }
-
-  function toggle() {
-    if (panel.classList.contains("is-open")) close();
-    else open();
-  }
-
-  if (btnClose) btnClose.addEventListener("click", close);
-  backdrop.addEventListener("click", close);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-
-  for (let i = 0; i < details.length; i++) {
-    const d = details[i];
-    d.addEventListener("toggle", () => {
-      if (!d.open) return;
-      for (let j = 0; j < details.length; j++) if (details[j] !== d) details[j].open = false;
-    });
-  }
-
-  async function applyStyle(id) {
-    const ks = window.kortStyles;
-    if (!ks || typeof ks.set !== "function") return false;
+  launcher.addEventListener("click",() => {status.textContent="";sync();panel.showModal();});
+  document.getElementById("kortPanelClose").addEventListener("click",() => panel.close());
+  panel.addEventListener("click",e => {if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();}});
+  for (const b of styleButtons) b.addEventListener("click",async () => {
+    if (b.getAttribute("aria-pressed")==="true") return;
+    for (const other of styleButtons) other.disabled = true;
+    status.textContent = "Skipti um grunnkort…";
     try {
-      const key = await ks.set(id);
-      setHintStyle(key);
-
-      // after style swap, layers vanish -> addons refresh + UI resync
-      setTimeout(() => {
-        try {
-          const ka = getAddons();
-          if (ka && typeof ka.refresh === "function") ka.refresh();
-        } catch {}
-        syncAddonChecks();
-      }, 260);
-
-      return true;
-    } catch (e) {
-      console.warn(e);
-      return false;
-    }
-  }
-
-  function applyMode(id) {
-    try {
-      if (window.kortModes && typeof window.kortModes.setMode === "function") {
-        window.kortModes.setMode(id);
-        setHintMode(id);
-        return true;
-      }
-    } catch (e) { console.warn(e); }
-    return false;
-  }
-
-  panel.addEventListener("click", (e) => {
-    const t = e.target;
-
-    const styleBtn = t && t.closest ? t.closest("[data-style]") : null;
-    if (styleBtn) {
-      const id = styleBtn.getAttribute("data-style");
-      close();
-      applyStyle(id);
-      return;
-    }
-
-    const modeBtn = t && t.closest ? t.closest("[data-mode]") : null;
-    if (modeBtn) {
-      const id = modeBtn.getAttribute("data-mode");
-      applyMode(id);
-      close();
-      return;
-    }
-
-    const addonBtn = t && t.closest ? t.closest("[data-addon]") : null;
-    if (addonBtn) {
-      const id = addonBtn.getAttribute("data-addon");
-      if (!id) return;
-
-      // ✅ keep panel open for multi-toggle, update checkmark instantly
-      toggleAddon(id);
-      setBtnState(addonBtn, isAddonOn(id));
-      return;
-    }
-
-    if (t && t.id === "kortGoHome") {
-      if (typeof window.kortGoHome === "function") window.kortGoHome();
-      close();
-      return;
-    }
-
-    if (t && t.id === "kortUseLocation") {
-      if (typeof window.kortUseLocation === "function") window.kortUseLocation();
-      close();
-      return;
-    }
+      const result = await window.kortStyles.set(b.dataset.style);
+      status.textContent = result===b.dataset.style ? "Grunnkort uppfært." : "Ekki tókst að skipta um grunnkort.";
+      window.kortAddons.refresh();
+    } catch {status.textContent = "Ekki tókst að skipta um grunnkort.";}
+    finally {for(const other of styleButtons) other.disabled = false;sync();}
   });
-
-  try {
-    if (window.kortModes && typeof window.kortModes.getCurrent === "function") setHintMode(window.kortModes.getCurrent());
-  } catch {}
-
-  try {
-    const ks = window.kortStyles;
-    if (ks && typeof ks.getCurrent === "function") setHintStyle(ks.getCurrent());
-  } catch {}
-
-  window.kortMenu = { open, close, toggle };
-
-  setTimeout(syncAddonChecks, 0);
-  setTimeout(syncAddonChecks, 350);
+  wrecks.addEventListener("click",async () => {
+    wrecks.disabled=true;
+    const id=window.kortModes.getCurrent()==="wrecks" ? "default" : "wrecks";
+    status.textContent=id==="wrecks" ? "Hleð skipsflökum…" : "";
+    try {
+      await window.kortModes.setMode(id);
+      if(window.kortModes.getCurrent()===id){panel.close();if(id==="wrecks")window.kortNotify("Veldu merki á kortinu til að skoða skipsflak.");}
+      else status.textContent="Ekki tókst að hlaða skipsflökum.";
+    } catch {status.textContent="Ekki tókst að hlaða skipsflökum.";}
+    finally {wrecks.disabled=false;sync();}
+  });
+  for (const b of overlays) b.addEventListener("click",() => {
+    window.kortAddons.toggle(b.dataset.addon);
+    const on = window.kortAddons.isOn(b.dataset.addon);
+    pressed(b,on);
+    status.textContent = on ? "Lag virkt. Færðu kortið nær ef engin merki sjást." : "Lag falið.";
+  });
 })();

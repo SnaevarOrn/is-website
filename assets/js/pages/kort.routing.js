@@ -25,6 +25,8 @@
 
   let distPopup = null;
   let lastDistanceM = null;
+  let routeRequest = null;
+  let lastGeometry = null;
 
   const MIN_RECALC_MS = 5000;    // don't spam
   const MIN_MOVE_M = 40;         // recalc after moving this much
@@ -66,7 +68,6 @@
   }
 
   function clearRouteLineOnly() {
-    ensureRouteLayers();
     const src = map.getSource(ROUTE_SOURCE);
     if (src && src.setData) src.setData(emptyFeature());
   }
@@ -124,7 +125,7 @@
       `<div class="kort-popup kort-route-mini">` +
         `<div class="kort-route-mini-head">` +
           `<div class="kort-route-mini-title">${title}</div>` +
-          `<button id="${idX}" class="kort-route-mini-x" type="button" aria-label="Loka">✕</button>` +
+          `<button id="${idX}" class="kort-route-mini-x" type="button" aria-label="Hætta leiðsögn">✕</button>` +
         `</div>` +
         `<div class="kort-popup-sub">${sub}</div>` +
       `</div>`;
@@ -169,6 +170,10 @@
   }
 
   function setDestination(lng, lat, label) {
+    routeRequest?.abort();
+    lastGeometry = null;
+    clearRouteLineOnly();
+    closeDistPopup();
     to = { lng: lng, lat: lat, label: label || "" };
 
     if (!toMarker) {
@@ -197,18 +202,23 @@
     lastRouteAt = now;
     lastRouteFrom = { lng: from.lng, lat: from.lat };
 
+    routeRequest?.abort();
+    const request = new AbortController();
+    routeRequest = request;
+    const target = to;
     const url =
       "/api/route?profile=driving" +
       "&from=" + encodeURIComponent(from.lng + "," + from.lat) +
       "&to=" + encodeURIComponent(to.lng + "," + to.lat);
 
     try {
-      const res = await fetch(url, { headers: { "accept": "application/json" }, cache: "no-store" });
-      if (!res.ok) return;
+      const res = await fetch(url, { headers: { "accept": "application/json" }, cache: "no-store", signal:request.signal });
+      if (!res.ok) throw new Error("route");
 
       const j = await res.json();
-      if (!j || j.ok !== true || !j.geometry) return;
-
+      if (to !== target || request.signal.aborted) return;
+      if (!j || j.ok !== true || !j.geometry) throw new Error("route");
+      lastGeometry = j.geometry;
       setRouteGeojson(j.geometry);
 
       // Distance popup (preferred: use distance_m)
@@ -217,9 +227,12 @@
       } else if (lastDistanceM !== null) {
         // keep old popup if we had one
       }
-    } catch (e) {
-      // silent fail
-    }
+    } catch {
+      if (to===target && !request.signal.aborted) {
+        lastRouteFrom = null;
+        window.kortNotify("Akstursleið fannst ekki.");
+      }
+    } finally {if (routeRequest===request) routeRequest=null;}
   }
 
   function maybeRoute(force) {
@@ -232,12 +245,13 @@
   }
 
   function startWatch() {
-    if (!("geolocation" in navigator)) return;
+    if (!("geolocation" in navigator)) return window.kortNotify("Vafrinn styður ekki staðsetningu.");
 
     if (watchId !== null) return;
+    window.kortNotify("Sæki staðsetningu til að reikna leið…");
     watchId = navigator.geolocation.watchPosition(
       setFrom,
-      function () {},
+      error => {clearAll(true);window.kortNotify(error.code===1 ? "Staðsetningarheimild þarf til að reikna leið." : "Staðsetning fannst ekki.");},
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 8000 }
     );
   }
@@ -251,6 +265,9 @@
 
   // keepFromMarker: leave "you are here" marker visible
   function clearAll(stop) {
+    routeRequest?.abort();
+    routeRequest=null;
+    lastGeometry=null;
     clearRouteLineOnly();
     closeDistPopup();
     lastDistanceM = null;
@@ -261,12 +278,12 @@
     lastRouteAt = 0;
     lastRouteFrom = null;
 
-    if (stop) stopWatch();
+    if (stop) {stopWatch();from=null;if(fromMarker){fromMarker.remove();fromMarker=null;}}
   }
 
   // Re-add line after style changes (switching basemap resets custom layers)
-  map.on("styledata", () => {
-    try { ensureRouteLayers(); } catch (e) {}
+  map.on("style.load", () => {
+    if (to && lastGeometry) try {setRouteGeojson(lastGeometry);} catch {}
   });
 
   window.kortRouting = {
