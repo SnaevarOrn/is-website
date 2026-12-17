@@ -4,8 +4,9 @@
   const $ = id => document.getElementById(id);
   const months = ["janúar","febrúar","mars","apríl","maí","júní","júlí","ágúst","september","október","nóvember","desember"];
   const weekdays = ["mán","þri","mið","fim","fös","lau","sun"];
-  const longDate = new Intl.DateTimeFormat("is-IS",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  const weekday = new Intl.DateTimeFormat("is-IS",{weekday:"long"});
+  const dayNames = ["mánudagur","þriðjudagur","miðvikudagur","fimmtudagur","föstudagur","laugardagur","sunnudagur"];
+  const weekday = d => dayNames[D.monIndex(d.getDay())];
+  const longDate = d => weekday(d) + " " + d.getDate() + ". " + months[d.getMonth()] + " " + d.getFullYear();
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const at = (y,m,d=1) => new Date(y,m,d,12);
   const today = () => new Date();
@@ -64,7 +65,7 @@
     b.classList.toggle("outside",d.getMonth()!==state.m);
     b.classList.toggle("holiday",Boolean(h));
     const visible=[h,state.special?s:null].filter(Boolean);
-    b.setAttribute("aria-label",[longDate.format(d),...visible,isHalf?"hálfur frídagur":null,state.moon&&moon?(moon==="full"?"fullt tungl":"nýtt tungl"):null].filter(Boolean).join(", "));
+    b.setAttribute("aria-label",[longDate(d),...visible,isHalf?"hálfur frídagur":null,state.moon&&moon?(moon==="full"?"fullt tungl":"nýtt tungl"):null].filter(Boolean).join(", "));
     if(key===todayKey) b.setAttribute("aria-current","date");
     b.append(el("span","number",String(d.getDate())));
     const dot=el("span","markers");
@@ -123,7 +124,7 @@
     const date=el("span","date-tile",String(d.getDate()));
     date.append(el("small","",months[d.getMonth()].slice(0,3)));
     const details=el("span");
-    let label=cap(weekday.format(d));
+    let label=cap(weekday(d));
     if(isHoliday) label+=" · "+(half(d)?"Hálfur frídagur · ":"")+(isWeekend(d)?"Helgi":"Virkur dagur");
     details.append(el("strong","",name),el("span","meta",label));
     b.append(date,details); li.append(b);return li;
@@ -185,7 +186,7 @@
   function showDay(d,keepOpen=false) {
     const {h,s,moon,info}=marks(d);
     const body=$("dayBody"), dialog=$("dayDialog");
-    openDay=d;$("dayTitle").textContent=cap(longDate.format(d));
+    openDay=d;$("dayTitle").textContent=cap(longDate(d));
     body.replaceChildren();
     const {week,year}=isoWeek(d);
     body.append(el("p","",["Vika "+week+(year!==d.getFullYear()?", "+year:""),isWeekend(d)?"Helgi":"Virkur dagur",h?(half(d)?"Hálfur frídagur":"Frídagur"):null].filter(Boolean).join(" · ")));
