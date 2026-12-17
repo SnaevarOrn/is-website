@@ -1,0 +1,394 @@
+{
+  "towns": [
+    {
+      "name": "Reykjavík",
+      "pop": 247162,
+      "popLabel": "Stór-Reykjavík",
+      "lat": 64.13548,
+      "lng": -21.89541,
+      "geonames": 3413829
+    },
+    {
+      "name": "Akranes",
+      "pop": 8607,
+      "popLabel": "Akranes og nágr.",
+      "lat": 64.32179,
+      "lng": -22.0749,
+      "geonames": 3418653
+    },
+    {
+      "name": "Akureyri",
+      "pop": 20467,
+      "popLabel": "Akureyri og nágr.",
+      "lat": 65.68353,
+      "lng": -18.0878,
+      "geonames": 2633274
+    },
+    {
+      "name": "Selfoss",
+      "pop": 11066,
+      "popLabel": "Selfoss og nágr.",
+      "lat": 63.93311,
+      "lng": -20.99712,
+      "geonames": 3413604
+    },
+    {
+      "name": "Hveragerði",
+      "pop": 3353,
+      "popLabel": "Hveragerði og nágr.",
+      "lat": 64.00039,
+      "lng": -21.18602,
+      "geonames": 3415761
+    },
+    {
+      "name": "Keflavík og Njarðvík",
+      "pop": 22572,
+      "popLabel": "Keflavík og Njarðvík",
+      "lat": 64.00492,
+      "lng": -22.56242,
+      "geonames": 3415496
+    },
+    {
+      "name": "Vestmannaeyjar",
+      "pop": 4518,
+      "popLabel": "Vestmannaeyjar",
+      "lat": 63.44273,
+      "lng": -20.27339,
+      "geonames": 3412093
+    },
+    {
+      "name": "Ísafjörður",
+      "pop": 2807,
+      "popLabel": "Ísafjörður",
+      "lat": 66.07475,
+      "lng": -23.13498,
+      "geonames": 3415667
+    },
+    {
+      "name": "Egilsstaðir",
+      "pop": 2719,
+      "popLabel": "Egilsstaðir",
+      "lat": 65.26687,
+      "lng": -14.39485,
+      "geonames": 2632132
+    },
+    {
+      "name": "Grindavík",
+      "pop": 817,
+      "popLabel": "Grindavík",
+      "lat": 63.83849,
+      "lng": -22.43931,
+      "geonames": 3416888
+    },
+    {
+      "name": "Borgarnes",
+      "pop": 2250,
+      "popLabel": "Borgarnes",
+      "lat": 64.53834,
+      "lng": -21.92064,
+      "geonames": 3418076
+    },
+    {
+      "name": "Húsavík",
+      "pop": 2403,
+      "popLabel": "Húsavík",
+      "lat": 66.04148,
+      "lng": -17.33834,
+      "geonames": 2629833
+    },
+    {
+      "name": "Sauðárkrókur",
+      "pop": 2672,
+      "popLabel": "Sauðárkrókur",
+      "lat": 65.74611,
+      "lng": -19.63944,
+      "geonames": 2627309
+    },
+    {
+      "name": "Siglufjörður",
+      "pop": 1159,
+      "popLabel": "Siglufjörður",
+      "lat": 66.15198,
+      "lng": -18.90815,
+      "geonames": 2627130
+    },
+    {
+      "name": "Höfn í Hornafirði",
+      "pop": 1813,
+      "popLabel": "Höfn í Hornafirði",
+      "lat": 64.25388,
+      "lng": -15.21212,
+      "geonames": 2630299
+    },
+    {
+      "name": "Vík í Mýrdal",
+      "pop": 740,
+      "popLabel": "Vík í Mýrdal",
+      "lat": 63.41944,
+      "lng": -19.00972,
+      "geonames": 2625252
+    },
+    {
+      "name": "Þorlákshöfn",
+      "pop": 2316,
+      "popLabel": "Þorlákshöfn",
+      "lat": 63.85591,
+      "lng": -21.38337,
+      "geonames": 3412589
+    },
+    {
+      "name": "Stykkishólmur",
+      "pop": 1218,
+      "popLabel": "Stykkishólmur",
+      "lat": 65.07537,
+      "lng": -22.72977,
+      "geonames": 3412888
+    },
+    {
+      "name": "Patreksfjörður",
+      "pop": 714,
+      "popLabel": "Patreksfjörður",
+      "lat": 65.59783,
+      "lng": -23.99596,
+      "geonames": 3412173
+    },
+    {
+      "name": "Flúðir",
+      "pop": 539,
+      "popLabel": "Flúðir",
+      "lat": 64.13428,
+      "lng": -20.32265,
+      "geonames": 6951090
+    },
+    {
+      "name": "Kópasker",
+      "pop": 126,
+      "popLabel": "Kópasker",
+      "lat": 66.30178,
+      "lng": -16.44452,
+      "geonames": 2629105
+    },
+    {
+      "name": "Hofsós",
+      "pop": 164,
+      "popLabel": "Hofsós",
+      "lat": 65.89896,
+      "lng": -19.41298,
+      "geonames": 2630277
+    },
+    {
+      "name": "Bíldudalur",
+      "pop": 237,
+      "popLabel": "Bíldudalur",
+      "lat": 65.6853,
+      "lng": -23.59992,
+      "geonames": 3418226
+    },
+    {
+      "name": "Raufarhöfn",
+      "pop": 166,
+      "popLabel": "Raufarhöfn",
+      "lat": 66.45429,
+      "lng": -15.9511,
+      "geonames": 2627642
+    },
+    {
+      "name": "Drangsnes",
+      "pop": 75,
+      "popLabel": "Drangsnes",
+      "lat": 65.68918,
+      "lng": -21.44353,
+      "geonames": 3417724
+    },
+    {
+      "name": "Vopnafjörður",
+      "pop": 503,
+      "popLabel": "Vopnafjörður",
+      "lat": 65.75658,
+      "lng": -14.82777,
+      "geonames": 2625189
+    },
+    {
+      "name": "Kirkjubæjarklaustur",
+      "pop": 210,
+      "popLabel": "Kirkjubæjarklaustur",
+      "lat": 63.78935,
+      "lng": -18.05273,
+      "geonames": 2629306
+    },
+    {
+      "name": "Stöðvarfjörður",
+      "pop": 167,
+      "popLabel": "Stöðvarfjörður",
+      "lat": 64.83296,
+      "lng": -13.87492,
+      "geonames": 2629301
+    },
+    {
+      "name": "Súðavík",
+      "pop": 174,
+      "popLabel": "Súðavík",
+      "lat": 66.03829,
+      "lng": -22.98593,
+      "geonames": 3412887
+    },
+    {
+      "name": "Búðardalur",
+      "pop": 239,
+      "popLabel": "Búðardalur",
+      "lat": 65.10944,
+      "lng": -21.76392,
+      "geonames": 3417878
+    },
+    {
+      "name": "Hólmavík",
+      "pop": 309,
+      "popLabel": "Hólmavík",
+      "lat": 65.70767,
+      "lng": -21.67065,
+      "geonames": 3416144
+    },
+    {
+      "name": "Djúpivogur",
+      "pop": 407,
+      "popLabel": "Djúpivogur",
+      "lat": 64.65713,
+      "lng": -14.28517,
+      "geonames": 2632226
+    },
+    {
+      "name": "Vogar",
+      "pop": 1818,
+      "popLabel": "Vogar",
+      "lat": 63.9816,
+      "lng": -22.38473,
+      "geonames": 3412011
+    },
+    {
+      "name": "Garður",
+      "pop": 2006,
+      "popLabel": "Garður",
+      "lat": 64.07055,
+      "lng": -22.6513,
+      "geonames": 3417079
+    },
+    {
+      "name": "Sandgerði",
+      "pop": 2188,
+      "popLabel": "Sandgerði",
+      "lat": 64.03762,
+      "lng": -22.70799,
+      "geonames": 3413727
+    }
+  ],
+  "glaciers": [
+    {
+      "name": "Vatnajökull",
+      "grace": 24,
+      "rank": 1,
+      "lat": 64.41998,
+      "lng": -16.82293,
+      "geonames": 2625477
+    },
+    {
+      "name": "Langjökull",
+      "grace": 11,
+      "rank": 1,
+      "lat": 64.65379,
+      "lng": -20.1448,
+      "geonames": 3414906
+    },
+    {
+      "name": "Hofsjökull",
+      "grace": 10,
+      "rank": 1,
+      "lat": 64.83044,
+      "lng": -18.79,
+      "geonames": 2630279
+    },
+    {
+      "name": "Mýrdalsjökull",
+      "grace": 6,
+      "rank": 1,
+      "lat": 63.64316,
+      "lng": -19.17374,
+      "geonames": 2628103
+    },
+    {
+      "name": "Eyjafjallajökull",
+      "grace": 4,
+      "rank": 1,
+      "lat": 63.6298,
+      "lng": -19.61895,
+      "geonames": 2632009
+    },
+    {
+      "name": "Snæfellsjökull",
+      "grace": 3,
+      "rank": 1,
+      "lat": 64.81104,
+      "lng": -23.769,
+      "geonames": 3413201
+    },
+    {
+      "name": "Drangajökull",
+      "grace": 7,
+      "rank": 1,
+      "lat": 66.16381,
+      "lng": -22.23884,
+      "geonames": 3417739
+    },
+    {
+      "name": "Tungnafellsjökull",
+      "grace": 4,
+      "rank": 2,
+      "lat": 64.74751,
+      "lng": -17.89835,
+      "geonames": 2625694
+    },
+    {
+      "name": "Þórisjökull",
+      "grace": 3,
+      "rank": 2,
+      "lat": 64.54094,
+      "lng": -20.70703,
+      "geonames": 3412599
+    },
+    {
+      "name": "Eiríksjökull",
+      "grace": 4,
+      "rank": 2,
+      "lat": 64.7725,
+      "lng": -20.3988,
+      "geonames": 3417601
+    },
+    {
+      "name": "Tindfjallajökull",
+      "grace": 2,
+      "rank": 3,
+      "lat": 63.79632,
+      "lng": -19.59,
+      "geonames": 2625814
+    },
+    {
+      "name": "Torfajökull",
+      "grace": 2,
+      "rank": 3,
+      "lat": 63.8975,
+      "lng": -19.02652,
+      "geonames": 2625760
+    },
+    {
+      "name": "Fláajökull",
+      "grace": 3,
+      "rank": 3,
+      "lat": 64.36535,
+      "lng": -15.6514,
+      "geonames": 2631763
+    }
+  ],
+  "source": {
+    "population": "Hagstofa Íslands, 1. janúar 2026",
+    "coordinates": "GeoNames (CC BY 4.0), staðbundnir viðmiðunarpunktar"
+  }
+}
