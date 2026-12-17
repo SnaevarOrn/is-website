@@ -39,6 +39,7 @@ export async function onRequestGet({ request }) {
 
   const sources = (searchParams.get("sources") || "").split(",").filter(Boolean);
   const catsParam = (searchParams.get("cats") || "").split(",").filter(Boolean);
+  const withStatus = searchParams.get("status") === "1";
   const limit = clampInt(searchParams.get("limit"), 1, 999, 50);
   const debug = searchParams.get("debug") === "1";
 
@@ -154,6 +155,7 @@ mbl: {
 
   const items = [];
 const debugStats = {};
+const feedResults = [];
 const seenUrls = new Set(); // ✅ ONE global dedupe set
 
 for (const id of activeSources) {
@@ -161,10 +163,15 @@ for (const id of activeSources) {
   if (!feed) continue;
 
   const urls = Array.isArray(feed.url) ? feed.url : [feed.url];
+  const results = { id, total: urls.length, ok: 0 };
+  feedResults.push(results);
 
   for (const feedUrl of urls) {
+    const controller = withStatus ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
       const res = await fetch(feedUrl, {
+        signal: controller?.signal,
         headers: {
           "User-Agent": "is.is news bot",
           "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
@@ -190,6 +197,7 @@ for (const id of activeSources) {
       }
 
       const blocks = parseFeedBlocks(xml);
+      if (blocks.length || /<(?:rss|feed|rdf:RDF)\b/i.test(xml)) results.ok++;
 
       if (debug) {
         const firstBlock = blocks[0] || "";
@@ -296,6 +304,8 @@ if (id === "visir" && categoryId === "oflokkad") {
           error: String(err?.message || err)
         });
       }
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
 }
@@ -312,10 +322,18 @@ if (id === "visir" && categoryId === "oflokkad") {
     ? { items: sliced, availableCategories, debugStats }
     : { items: sliced, availableCategories };
 
+  if (withStatus) {
+    payload.feedStatus = {
+      // Time of this run, not the client clock or an article's publication time.
+      checkedAt: new Date().toISOString(),
+      sources: feedResults,
+      hasMore: items.length > limit
+    };
+  }
   return new Response(JSON.stringify(payload), {
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": debug ? "no-store" : "public, max-age=300"
+      "cache-control": debug ? "no-store" : withStatus && feedResults.some(s=>s.ok<s.total) ? "public, max-age=30" : "public, max-age=300"
     }
   });
 }
