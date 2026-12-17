@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/components.css">
   <link rel="stylesheet" href="/assets/css/pages/frettir.css">
+  <link rel="stylesheet" href="/assets/css/pages/frettir-v3.css">
 
   <script src="/assets/js/prefs.js"></script>
   <script>
@@ -29,14 +30,14 @@
   </script>
 </head>
 
-<body>
+<body class="frettir-v3">
   <header class="page-header">
     <div class="ph-left">
       <button class="icon-btn" id="btnBack" aria-label="Til baka" title="Forsíða">←</button>
       <div class="ph-title">
         <nav class="ph-tabs" aria-label="Fréttasvæði">
-          <a class="ph-tab" href="/frettir/" data-tab="iceland">IS</a>
-          <a class="ph-tab" href="/erlent/"  data-tab="world">🌐</a>
+          <a class="ph-tab" href="/frettir/" data-tab="iceland">Íslenskir miðlar</a>
+          <a class="ph-tab" href="/erlent/" data-tab="world">Erlendir miðlar</a>
         </nav>
       </div>
     </div>
@@ -54,12 +55,6 @@
     <span class="ph-status">
       <span id="statusText">Tilbúið.</span>
 
-      <button id="btnLoadMore"
-              class="nm-plus"
-              type="button"
-              hidden
-              title="Sækja meira"
-              aria-label="Sækja meira">+</button>
     </span>
 
     <span id="statusSpinner" class="spinner sm" aria-hidden="true" hidden></span>
@@ -80,6 +75,7 @@
 
       </div>
   </div>
+    <div class="quick-cats" id="quickCats" role="group" aria-label="Flokkar frétta"></div>
   </header>
 
   <main class="page-main">
@@ -124,7 +120,10 @@
       </form>
     </dialog>
 
-    <section class="news-list" id="newsList" aria-label="Fréttalisti"></section>
+    <p id="feedNotice" class="feed-notice" role="status" hidden></p>
+    <button id="btnNewItems" type="button" class="pill-btn primary news-new" hidden></button>
+    <section class="news-list" id="newsList" aria-label="Fréttalisti" tabindex="-1"></section>
+    <div class="news-more"><button id="btnLoadMore" type="button" class="pill-btn" hidden>Sjá eldri fréttir</button></div>
 
     <section class="empty" id="emptyState" hidden>
       <h2>Ekkert fannst</h2>
@@ -171,6 +170,6 @@
 
   <script src="/assets/js/utils.js"></script>
   <script src="/assets/js/theme.js"></script>
-  <script src="/assets/js/pages/frettir.js" defer></script>
+  <script src="/assets/js/pages/frettir-v3.js" defer></script>
 </body>
 </html>
