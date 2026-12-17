@@ -8,23 +8,115 @@
 <meta name="description" content="Skoðaðu Ísland á götukorti eða loftmynd, leitaðu að stöðum, mældu vegalengdir og afritaðu hnit.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/assets/css/pages/kort.css">
+<!-- Keep map dimensions with the HTML: a stale stylesheet must not collapse the map. -->
+<style>
+:root{color-scheme:dark;--ink:#eef6f8;--dim:#9baeb7;--panel:#10212bea;--solid:#10212b;--edge:#ffffff28;--active:#a5e0e3;--shadow:0 8px 24px #07101957;--top:calc(env(safe-area-inset-top,0px) + 12px);--bottom:calc(env(safe-area-inset-bottom,0px) + 10px);--left:calc(env(safe-area-inset-left,0px) + 12px);--right:calc(env(safe-area-inset-right,0px) + 12px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{color:var(--ink);background:#142b39;font:16px/1.35 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:where(button,a,input,summary):focus-visible{outline:2px solid var(--active);outline-offset:3px}
+.map-shell{position:relative;width:100%;height:100%;height:100dvh;isolation:isolate}
+.kort-map{position:absolute;inset:0;background:#173746}
+.map-bar{position:absolute;z-index:2;inset:var(--top) var(--right) auto var(--left);display:flex;gap:8px;align-items:center;pointer-events:none}
+.map-bar>*{pointer-events:auto}
+.map-bar :is(a,button),.map-icon,.map-reticle,.map-coordinates,.map-measure-help,.map-notice,.map-error{color:var(--ink);background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:14px}
+.map-bar :is(a,button){height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;white-space:nowrap;text-decoration:none}
+.map-bar svg,.map-icon svg,.map-reticle svg{width:22px;height:22px;flex:none}
+.map-brand{font-weight:760;letter-spacing:-.045em;font-size:1.1rem}
+.map-brand svg{width:17px}
+.map-brand-dot{display:none}
+.map-bar .map-search-launch{justify-content:flex-start;flex:1;text-align:left;min-width:0;color:#d1e0e6}
+.map-search-launch span{overflow:hidden;text-overflow:ellipsis}
+.map-bar .map-layers-launch{font-weight:650}
+.map-tools{position:absolute;z-index:2;top:calc(var(--top) + 60px);left:var(--left);display:flex;flex-direction:column;gap:7px}
+.map-icon{width:46px;height:46px;display:grid;place-items:center;padding:0}
+.map-icon[aria-pressed=true]{color:#10212b;background:var(--active);border-color:transparent}
+.map-icon:hover,.map-bar button:hover{border-color:var(--active)}
+.map-reticle{position:absolute;z-index:1;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0c1a22c9;border:1px solid #ffffff5f;color:var(--active)}
+.map-reticle svg{width:28px;height:28px}
+.map-coordinates,.map-measure-help{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 37px)}
+.map-coordinates{display:flex;gap:12px;align-items:center;justify-content:space-between;width:max-content;max-width:calc(100% - 20px);padding:9px 10px 9px 13px}
+.map-kicker{display:block;font-size:.65rem;font-weight:800;letter-spacing:.13em;color:var(--active)}
+.map-coordinates output{display:block;font:600 .91rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap;font-variant-numeric:tabular-nums}
+.map-coordinates p{margin:1px 0 0;font-size:.76rem;color:var(--dim)}
+.map-copy,.map-search-form button{min-height:44px;border:1px solid var(--edge);border-radius:10px;background:#23414e;font-weight:680;padding:.4rem .75rem}
+.map-measure-help,.map-notice,.map-error{font-size:.88rem;text-align:center;padding:.6rem .8rem;width:max-content;max-width:calc(100% - 24px);margin:0}
+.map-notice,.map-error{position:absolute;z-index:3;top:calc(var(--top) + 60px);left:50%;transform:translateX(-50%);max-width:calc(100% - 132px);pointer-events:none}
+.map-error{top:45%}
+.kort-map .maplibregl-ctrl-top-right{top:calc(var(--top) + 60px);right:var(--right)}
+.kort-map .maplibregl-ctrl-top-right .maplibregl-ctrl{margin:0}
+.kort-map .maplibregl-ctrl-group{overflow:hidden;border-radius:14px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--edge)}
+.kort-map .maplibregl-ctrl-group button{width:40px;height:42px;border-color:var(--edge)}
+.kort-map .maplibregl-ctrl-group button span{filter:invert(1)}
+.kort-map .maplibregl-ctrl-group button:hover{background:#ffffff18}
+.kort-map .maplibregl-ctrl-bottom-left{bottom:var(--bottom);left:var(--left)}
+.kort-map .maplibregl-ctrl-bottom-right{bottom:var(--bottom);right:var(--right)}
+.kort-map :is(.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right) .maplibregl-ctrl{margin:0}
+.kort-map .maplibregl-ctrl-scale{background:#10212bd9;color:#fff;border-color:#fff;font-size:.72rem;line-height:1.35;padding:0 4px}
+.kort-map .maplibregl-ctrl-attrib{max-width:calc(100vw - 24px);color:#18252c;background:#fffffff2;border-radius:8px}
+.kort-map .maplibregl-popup-content{color:var(--ink);background:var(--solid);border:1px solid var(--edge);border-radius:13px;padding:14px 30px 14px 14px;box-shadow:var(--shadow);max-width:calc(100vw - 34px)}
+.kort-map :is(.maplibregl-popup-close-button,.kort-route-mini-x){color:var(--ink);font-size:1.1rem;min-width:32px;min-height:32px}
+.kort-map .maplibregl-popup-tip{border-top-color:var(--solid);border-bottom-color:var(--solid)}
+.kort-popup-title,.kort-route-mini-title{font-weight:740;font-size:.98rem}
+.kort-popup-sub,.kort-popup-meta,.kort-popup-sources{font-size:.8rem;margin-top:4px;color:#c7d7de}
+.kort-popup-sources a{display:inline-block;color:var(--active);margin-right:.4em}
+.kort-popup-img{max-width:100%;max-height:180px;border-radius:8px;margin-top:.4rem}
+.kort-popup-actions{display:flex;gap:6px;margin-top:8px}
+.kort-mini-btn,.kort-route-mini-x{background:#22404d;border:1px solid var(--edge);border-radius:8px;padding:6px 8px}
+.kort-route-mini-head{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.map-dialog{color:var(--ink);background:var(--solid);border:1px solid var(--edge);border-radius:20px;box-shadow:0 18px 65px #040d17aa;padding:0;width:min(420px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - var(--top) - var(--bottom));overflow:auto}
+.map-dialog::backdrop{background:#07101873}
+.layers-dialog{position:fixed;inset:calc(var(--top) + 59px) var(--right) auto auto;margin:0;max-height:calc(100dvh - var(--top) - 65px - var(--bottom))}
+.search-dialog{position:fixed;inset:calc(var(--top) + 59px) 0 auto;margin:0 auto;max-height:calc(100dvh - var(--top) - 65px - var(--bottom))}
+.map-dialog-head{position:sticky;top:0;z-index:1;background:var(--solid);display:flex;gap:12px;justify-content:space-between;align-items:center;padding:15px 17px;border-bottom:1px solid var(--edge)}
+.map-dialog-head h1{margin:.17rem 0 0;font-size:1.27rem}
+.map-close{padding:0;width:44px;height:44px;border-radius:11px;border:1px solid var(--edge);background:#ffffff0a;font-size:1.35rem}
+.map-dialog-body{padding:14px 17px}
+.map-dialog-body h2{margin:0 0 .55rem;font-size:.9rem}
+.map-basemaps{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+.map-basemaps button{display:grid;padding:5px 5px 7px;gap:6px;color:var(--ink);text-align:center;font-size:.9rem;border:1px solid var(--edge);border-radius:11px;background:#ffffff0a}
+.map-basemaps button[aria-pressed=true]{border-color:var(--active);color:var(--active)}
+.map-basemaps span{display:block;height:40px;border-radius:7px}
+.sample-street{background:repeating-linear-gradient(32deg,transparent 0 9px,#faf7e4 10px 11px,transparent 12px 19px),linear-gradient(118deg,#a9d3da 30%,#c5dcb8 31% 65%,#dbe1c2 66%)}
+.sample-satellite{background:radial-gradient(ellipse at 68% 35%,#a9ac78,transparent 29%),linear-gradient(123deg,#234450 26%,#526347 29%,#788356 57%,#273e36 59%)}
+.map-layer{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:.5rem .65rem;margin:0;color:var(--ink);border:1px solid var(--edge);border-radius:9px;background:#ffffff07;font-size:.9rem}
+.map-layer::after{content:"";width:.8rem;height:.8rem;border:1px solid #a5becb;border-radius:4px;flex:none}
+.map-layer[aria-pressed=true]::after{background:var(--active);border-color:var(--active)}
+.map-layer-group{margin-top:10px;border:1px solid var(--edge);border-radius:9px;padding:0 .6rem}
+.map-layer-group summary{min-height:44px;padding:.67rem 0;cursor:pointer;font-size:.9rem}
+.map-layer-group p,.map-layer-status,.map-search-status{color:var(--dim);font-size:.85rem;margin:.35rem 0 .65rem}
+.map-layer-list{display:grid;gap:5px;padding:0 0 8px}
+.map-search-form{display:flex;gap:8px}
+.map-search-form input{min-width:0;flex:1;border-radius:10px;border:1px solid var(--edge);background:#071821;color:var(--ink);padding:.5rem .7rem;font-size:16px}
+.map-search-status{margin:.7rem 0 .25rem}
+.map-search-results{display:grid;gap:6px;padding:0;margin:0;list-style:none}
+.map-search-results button{width:100%;text-align:left;padding:.65rem;border:1px solid var(--edge);border-radius:8px;background:#ffffff08;min-height:44px}
+.map-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:720px){.map-bar{right:auto;width:min(530px,calc(100% - 24px))}}
+@media(max-height:420px){.map-tools{flex-direction:row}.map-tools .map-icon{width:42px;height:42px}.map-notice{top:calc(var(--top) + 110px)}}
+
+.kort-map .maplibregl-ctrl-attrib{max-width:calc(100vw - 132px);font-size:10px;line-height:1.45;padding:2px 5px}
+</style>
 </head>
 <body class="map-page">
 <main id="mapShell" class="map-shell" aria-label="Íslandskort">
   <div id="kort-map" class="kort-map" aria-label="Gagnvirkt kort af Íslandi"></div>
   <header class="map-bar">
-    <a class="map-brand" href="/" aria-label="ís.is, til forsíðu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg><span>ís.is<span class="map-brand-dot">.</span></span></a>
-    <button id="openSearch" class="map-search-launch" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15 15 4.8 4.8"/></svg><span>Leita á Íslandi</span></button>
-    <button id="openLayers" class="map-layers-launch" type="button" aria-haspopup="dialog" title="Kortalög"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Lög</span></button>
+    <a class="map-brand" href="/" aria-label="ís.is, til forsíðu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg><span>ís.is<span class="map-brand-dot">.</span></span></a>
+    <button id="openSearch" class="map-search-launch" type="button" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15 15 4.8 4.8"/></svg><span>Leita á Íslandi</span></button>
+    <button id="openLayers" class="map-layers-launch" type="button" aria-haspopup="dialog" title="Kortalög"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Lög</span></button>
   </header>
   <nav class="map-tools" aria-label="Kortaverkfæri">
-    <button class="map-icon" id="toggleCrosshair" type="button" aria-label="Krossmið og hnit" title="Krossmið og hnit" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></button>
-    <button class="map-icon" id="toggleMeasure" type="button" aria-label="Mæla vegalengd" title="Mæla vegalengd" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 13-13 5 5-13 13zM7 12l2 2m1-5 2 2m1-5 2 2"/></svg></button>
-    <button class="map-icon" id="useLocation" type="button" aria-label="Mín staðsetning" title="Mín staðsetning" ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11Z"/><circle cx="12" cy="10" r="2"/></svg></button>
-    <button class="map-icon" id="showIceland" type="button" aria-label="Sýna allt Ísland" title="Sýna allt Ísland" ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 3-4 3 1 1-5 2 4 4-2 2 3 4 1-2 3-4 2-2 3-4-1-2-3-5-1z"/></svg></button>
+    <button class="map-icon" id="toggleCrosshair" type="button" aria-label="Krossmið og hnit" title="Krossmið og hnit" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></button>
+    <button class="map-icon" id="toggleMeasure" type="button" aria-label="Mæla vegalengd" title="Mæla vegalengd" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 13-13 5 5-13 13zM7 12l2 2m1-5 2 2m1-5 2 2"/></svg></button>
+    <button class="map-icon" id="useLocation" type="button" aria-label="Mín staðsetning" title="Mín staðsetning" ><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11Z"/><circle cx="12" cy="10" r="2"/></svg></button>
+    <button class="map-icon" id="showIceland" type="button" aria-label="Sýna allt Ísland" title="Sýna allt Ísland" ><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 3-4 3 1 1-5 2 4 4-2 2 3 4 1-2 3-4 2-2 3-4-1-2-3-5-1z"/></svg></button>
   </nav>
-  <div id="kortCrossMarker" class="map-reticle" hidden aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></div>
+  <div id="kortCrossMarker" class="map-reticle" hidden aria-hidden="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></div>
   <section id="kortCoords" class="map-coordinates" aria-label="Hnit miðju kortsins" hidden>
     <div><span class="map-kicker">HNIT Í KROSSMIÐI</span><output id="kortState"></output><p id="kortAlt"></p></div>
     <button id="btnCopyState" type="button" class="map-copy">Afrita</button>
@@ -82,15 +174,15 @@
 </dialog>
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/assets/js/pages/kort.js"></script>
-<script defer src="/assets/js/pages/kort.styles.js"></script>
-<script defer src="/assets/js/pages/kort.modes.js"></script>
-<script defer src="/assets/js/pages/kort.routing.js"></script>
-<script defer src="/assets/js/pages/kort.measure.js"></script>
-<script defer src="/assets/js/pages/kort.crosshair.js"></script>
-<script defer src="/assets/js/pages/kort.addons.js"></script>
-<script defer src="/assets/js/pages/kort.addons.overpass.js"></script>
-<script defer src="/assets/js/pages/kort.menu.js"></script>
-<script defer src="/assets/js/pages/kort.search.js"></script>
-<script defer src="/assets/js/pages/kort.controls.js"></script>
+<script defer src="/assets/js/pages/kort.styles.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.modes.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.routing.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.measure.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.crosshair.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.addons.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.addons.overpass.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.menu.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.search.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.controls.js?v=20261217b"></script>
 </body>
 </html>
