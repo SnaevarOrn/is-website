@@ -1,53 +1,56 @@
 <!doctype html>
 <html lang="is" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Aldur — tilraun</title>
-
-  <!-- Shared CSS (ís.is) -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="/assets/css/pages/aldur.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" id="themeColor" content="#141923">
+<meta name="description" content="Reiknaðu aldur eftir dagatali, næsta afmæli og tímamót í dögum.">
+<title>Aldur | ís.is</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/aldur/age-v2.css">
+<script src="/assets/js/prefs.js"></script>
+<script>try { if (window.prefs?.get("theme", "dark")==="light") {document.documentElement.dataset.theme="light";document.getElementById("themeColor").content="#f6f2ef";} } catch {}</script>
+<script defer src="/aldur/age-v2.js"></script>
 </head>
-
 <body>
-  <button class="page-close" id="btnClose" aria-label="Loka">×</button>
-
-  <main class="page aldur-page">
-    <header class="aldur-toolbar">
-      <h1 class="aldur-title">Aldur</h1>
-
-      <!-- All inputs in a header/toolbar -->
-      <form class="aldur-form" id="aldurForm">
-        <label class="field" for="dob">
-          <span>Fæðingardagur</span>
-          <input id="dob" type="date" />
-        </label>
-
-        <label class="field" for="tob">
-          <span>Klukkan (valfrjálst)</span>
-          <input id="tob" type="time" step="1" value="00:00:00" />
-        </label>
-
-        <label class="field" for="tz">
-          <span>Tímabelti</span>
-          <input id="tz" type="text" value="Atlantic/Reykjavik" />
-        </label>
-
-        <button id="calc" class="btn-primary btn-calc" type="submit">Reikna</button>
-      </form>
-    </header>
-
-    <!-- Results below, wide, never pushes the toolbar around -->
-    <section class="aldur-results" aria-live="polite">
-      <pre id="out" class="aldur-out">Veldu dagsetningu…</pre>
-    </section>
-  </main>
-
-  <!-- Page JS -->
-  <script src="/assets/js/pages/aldur.js" defer></script>
+<header class="shell top"><a href="/" aria-label="Forsíða ís.is">‹ ís.is</a><button type="button" id="theme">Ljóst þema</button></header>
+<main class="shell">
+<header class="intro"><p class="kicker">ÍS.IS / DAGATÍMI</p><h1>Aldur<span>.</span></h1><p>Hvað ertu gömul eða gamall, hvað eru margir dagar í næsta afmæli og hvenær eru stóru tímamótin?</p></header>
+<form class="panel form" id="calc" novalidate>
+  <div class="fields">
+    <label for="dob">Fæðingardagur<input id="dob" type="date" min="1800-01-01" max="2200-12-31" required autocomplete="off"></label>
+    <label for="asof">Miðað við <span class="muted">(valfrjálst)</span><input id="asof" type="date" min="1800-01-01" max="2200-12-31" autocomplete="off"><small>Auður reitur þýðir í dag.</small></label>
+  </div>
+  <details id="precision-options">
+    <summary>Nákvæmari útreikningur</summary>
+    <div class="fields">
+      <label for="tob">Fæðingartími <span class="muted">(valfrjálst)</span><input id="tob" type="time" step="1" autocomplete="off"></label>
+      <label for="tz">Tímabelti<input id="tz" type="text" value="Atlantic/Reykjavik" list="zones" spellcheck="false" autocomplete="off" maxlength="65"></label>
+      <datalist id="zones"><option value="Atlantic/Reykjavik">Ísland</option><option value="Europe/London">London</option><option value="Europe/Copenhagen">Kaupmannahöfn</option><option value="America/New_York">New York</option><option value="America/Chicago">Chicago</option><option value="UTC">UTC</option></datalist>
+    </div>
+    <small>Fæðingartími bætir við liðnum klukkustundum og sekúndum. Ef viðmiðunardagur er valinn miðast þær við upphaf hans.</small>
+  </details>
+  <div class="actions"><button class="primary" type="submit">Reikna aldur</button><button id="example" type="button">Prófa dæmi</button></div>
+  <p id="error" role="status" hidden></p>
+</form>
+<section id="results" hidden aria-labelledby="result-title">
+   <div class="result-head"><h2 id="result-title" tabindex="-1">Niðurstöður</h2><button type="button" id="copy">Afrita yfirlit</button></div>
+   <div class="cards">
+     <article class="panel card featured"><p>Aldur eftir dagatali</p><strong id="calendar"></strong><small id="reference"></small></article>
+     <article class="panel card"><p id="birthday-label">Næsta afmæli</p><strong id="birthday-left"></strong><small id="birthday-date"></small></article>
+     <article class="panel card"><p>Dagar milli dagsetninga</p><strong id="total-days"></strong><small id="total-weeks"></small></article>
+   </div>
+   <p id="result-status" role="status" class="muted"></p>
+   <section class="panel milestone" aria-labelledby="milestone-title">
+     <h3 id="milestone-title">Næstu tímamót</h3><p class="muted">Hvenær verða þessir dagar taldir frá fæðingardegi?</p>
+     <ul id="milestones"></ul>
+   </section>
+   <details class="panel extra" id="elapsed" hidden><summary>Nákvæmur liðinn tími</summary><dl id="elapsed-values"></dl><p class="muted" id="exact-note"></p></details>
+   <details class="panel extra"><summary>Aldur á öðrum reikistjörnum</summary><p class="muted">Nálgun miðað við meðalsporbrautartíma. „Ár“ hér merkir einn hring um sólina.</p><dl id="planets"></dl><p class="muted" id="moon"></p></details>
+   <details class="panel extra"><summary>Fleira um tölurnar</summary><dl id="numbers"></dl><p class="muted">Mánaðarmörk miðast við síðasta dag stuttra mánaða. Í þessari reiknivél telst 28. febrúar afmælisdagur fólks fætt 29. febrúar á árum sem eru ekki hlaupár.</p></details>
+</section>
+<noscript><p>Kveiktu á JavaScript til að reikna aldur.</p></noscript>
+<footer>Allt er reiknað í vafranum. Fæðingardagur og tími eru hvorki vistaðir né sendir af síðunni.</footer>
+</main>
 </body>
 </html>
