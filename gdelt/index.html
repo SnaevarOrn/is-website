@@ -1,126 +1,54 @@
 <!doctype html>
 <html lang="is" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ís.is — GDELT Intel</title>
-
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-  <link rel="stylesheet" href="/assets/css/pages/gdelt.css">
-
-  <!-- MapLibre -->
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" id="theme-color" content="#101a24">
+<meta name="description" content="Leitaðu að umfjöllun um Ísland og önnur efni í erlendum og innlendum netmiðlum sem GDELT fylgist með.">
+<title>Fréttavakt | ís.is</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/gdelt/watch-v2.css">
+<script src="/assets/js/prefs.js"></script>
+<script>try { if (window.prefs?.get("theme", "dark")==="light") {document.documentElement.dataset.theme="light";document.getElementById("theme-color").content="#edf4f7";} } catch {}</script>
+<script defer src="/gdelt/watch-v2.js"></script>
 </head>
 <body>
-  <!-- Close / back to home -->
-  <a class="page-close" href="/" aria-label="Til forsíðu" title="Til forsíðu">×</a>
-  <header class="gdelt-header">
-    <div class="gdelt-wrap">
-      <div class="gdelt-title">
-        <h1>GDELT — Intel Desk</h1>
-        <div class="gdelt-sub">Global Database of Events, Language, and Tone.</div>
-      </div>
-
-      <div class="gdelt-controls">
-        <div class="field">
-          <label for="q">Leitarstrengur</label>
-          <input id="q" autocomplete="off" />
-        </div>
-
-        <div class="field">
-          <label for="recent">Tímagluggi</label>
-          <select id="recent">
-            <option value="6h">6 klst</option>
-            <option value="12h">12 klst</option>
-            <option value="24h">24 klst</option>
-            <option value="3d">3 dagar</option>
-            <option value="7d" selected>7 dagar</option>
-            <option value="30d">30 dagar</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="max">Fjöldi</label>
-          <select id="max">
-            <option>20</option>
-            <option selected>50</option>
-            <option>100</option>
-            <option>200</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="sort">Röðun</label>
-          <select id="sort">
-            <option value="DateDesc" selected>Nýjast</option>
-            <option value="DateAsc">Elst</option>
-          </select>
-        </div>
-
-        <button id="go" class="btn-primary">Sækja</button>
-      </div>
-
-      <div class="gdelt-presets" id="presets">
-        <button class="chip" data-q='(iceland OR "reykjanes peninsula") AND (volcano OR eruption OR grindavik)'>🌋 Reykjanes</button>
-        <button class="chip" data-q='(iceland OR reykjavik) AND (airline OR keflavik OR airport OR flight)'>✈️ Flug</button>
-        <button class="chip" data-q='(iceland OR arctic OR greenland) AND (nato OR sanctions OR drone OR surveillance)'>🛰️ Geopolitics</button>
-        <button class="chip" data-q='(iceland) AND ("weather warning" OR storm OR avalanche OR earthquake)'>⚠️ Hazards</button>
-      </div>
-
-      <div class="gdelt-status" id="status">
-        <div class="status-left">
-          <span class="badge" id="badgeState">IDLE</span>
-          <span class="muted" id="badgeMsg">Ready.</span>
-        </div>
-        <div class="status-right">
-          <span class="mono" id="badgeMeta">—</span>
-        </div>
-      </div>
-
-      <nav class="gdelt-tabs">
-        <button class="tab active" data-tab="feed">Feed</button>
-        <button class="tab" data-tab="timeline">Timeline</button>
-        <button class="tab" data-tab="map">Map</button>
-      </nav>
-    </div>
-  </header>
-
-  <main class="gdelt-wrap gdelt-main">
-    <section id="tab-feed" class="tabpane active">
-      <div class="cards" id="cards"></div>
-    </section>
-
-    <section id="tab-timeline" class="tabpane">
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="panel-title">Situation Timeline</div>
-            <div class="panel-sub muted">Volume intensity (spikes) + tone if available. Not truth, just signal.</div>
-          </div>
-          <div class="panel-kpis" id="kpis"></div>
-        </div>
-        <canvas id="chart" width="1000" height="340"></canvas>
-      </div>
-    </section>
-
-    <section id="tab-map" class="tabpane">
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="panel-title">Geo Map</div>
-            <div class="panel-sub muted">Clustered article locations from GDELT GEO 2.0.</div>
-          </div>
-          <div class="panel-kpis">
-            <span class="pill" id="geoCount">points: —</span>
-          </div>
-        </div>
-        <div id="map" class="map"></div>
-      </div>
-    </section>
-  </main>
-
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script type="module" src="/assets/js/pages/gdelt.js"></script>
+<header class="shell top"><a href="/" aria-label="Forsíða ís.is">‹ ís.is</a><button type="button" id="theme">Ljóst þema</button></header>
+<main class="shell">
+<header class="intro"><p class="kicker">ÍS.IS / GDELT</p><h1>Fréttavakt<span>.</span></h1><p>Hvað skrifa netmiðlar um Ísland eða annað efni? Leitaðu að fréttum og sjáðu hvenær umfjöllunin jókst.</p></header>
+<section class="panel" aria-labelledby="search-heading">
+<h2 id="search-heading">Leita í fréttum</h2>
+<form id="search" novalidate>
+  <div class="fields">
+   <label for="query">Efni eða leitarorð<input id="query" type="search" name="q" placeholder="T.d. Reykjanes" maxlength="300" autocomplete="off" required aria-describedby="search-hint"></label>
+   <label for="period">Tímabil<select id="period"><option value="24h">Síðustu 24 klst.</option><option value="7d" selected>Síðustu 7 dagar</option><option value="30d">Síðustu 30 dagar</option></select></label>
+   <button class="primary" type="submit" id="go">Leita</button>
+  </div>
+  <p class="muted" id="search-hint">Leitarorðin eru send til GDELT. Notaðu gæsalappir fyrir nákvæma setningu.</p>
+</form>
+<div id="presets" class="buttons" aria-label="Tillögur að leitarorðum">
+ <button type="button" data-q="Reykjanes">Reykjanes</button><button type="button" data-q="Iceland">Ísland</button><button type="button" data-q='"Keflavik airport"'>Keflavíkurflugvöllur</button><button type="button" data-q='"Icelandic horse"'>Íslenski hesturinn</button>
+</div>
+<p id="status" role="status">Veldu tillögu eða sláðu inn þitt eigið leitarorð.</p>
+<div id="fallback-box" hidden><button id="fallback" type="button">Leita í Google News í staðinn</button> <a id="fallback-link" target="_blank" rel="noopener noreferrer">Opna Google News ↗</a></div>
+</section>
+<noscript><p>Kveiktu á JavaScript til að leita hér eða <a href="https://api.gdeltproject.org/api/v2/summary/summary">opnaðu leit GDELT</a>.</p></noscript>
+<section id="results" aria-labelledby="results-title" hidden>
+ <div class="result-head"><div><p class="kicker">LEITARNIÐURSTÖÐUR</p><h2 id="results-title"></h2></div><a id="open-source" target="_blank" rel="noopener noreferrer">Opna í GDELT ↗</a></div>
+ <div class="layout" id="layout">
+  <section class="panel" aria-labelledby="articles-heading"><h3 id="articles-heading">Fréttir sem fundust</h3><p class="muted" id="articles-note"></p><ol id="articles" class="articles"></ol><button id="more" type="button" hidden>Sjá fleiri úr listanum</button></section>
+  <aside class="panel" id="country-panel" aria-labelledby="sources-heading"><h3 id="sources-heading">Hvaðan eru miðlarnir?</h3><p class="muted">Lönd miðlanna í þessum lista, ekki staðsetning atburðanna.</p><ol class="countries" id="countries"></ol><p class="muted" id="countries-note"></p></aside>
+ </div>
+ <section class="panel timeline" id="timeline-panel" aria-labelledby="timeline-heading">
+  <div class="section-head"><div><h3 id="timeline-heading">Umfjöllun yfir tíma</h3><p class="muted">Fjöldi greina sem passa við leitina á hverju tímabili. Þetta er mæling á umfjöllun, ekki fjölda atburða.</p></div><button id="load-timeline" type="button">Sækja tímalínu</button></div>
+  <p class="muted" id="timeline-status" role="status"></p>
+  <div id="timeline-data" hidden><svg id="chart" viewBox="0 0 640 200" role="img" aria-label="Línurit um fjölda greina sem fundust yfir tíma"></svg><p class="chart-labels"><span id="chart-first"></span><span id="chart-last"></span></p>
+   <details><summary>Gögnin í töflu (UTC)</summary><table aria-label="Fjöldi greina eftir tímabili"><thead><tr><th scope="col">Tími</th><th scope="col">Fjöldi greina</th></tr></thead><tbody id="chart-rows"></tbody></table></details>
+  </div>
+ </section>
+</section>
+<details class="panel about"><summary>Hvað er GDELT?</summary><p>GDELT skráir fréttir úr fjölmörgum netmiðlum. Þessi síða sýnir það sem fannst í því safni, ekki allar fréttir sem voru birtar. Sama frétt getur birst hjá fleiri en einum miðli. „Fannst“ vísar til tíma þegar GDELT sá greinina, ekki endilega birtingartíma hennar.</p><p><a href="https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/">Um fréttaleit GDELT</a> · <a href="/frettir/">Lesa fréttayfirlitið á ís.is</a></p></details>
+<footer>Fréttavaktin er leitartæki. Hún staðfestir ekki fréttirnar sem finnast.</footer>
+</main>
 </body>
 </html>

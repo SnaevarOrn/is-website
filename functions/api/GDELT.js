@@ -98,7 +98,8 @@ async function fetchWithTimeout(url, init, timeoutMs) {
 }
 
 export async function onRequest(context) {
-  const { request, ctx } = context || {};
+  const { request } = context || {};
+  const ctx = context;
   const method = request?.method || "GET";
 
   if (method === "OPTIONS") {
@@ -169,7 +170,7 @@ export async function onRequest(context) {
       upstream.searchParams.set("STARTDATETIME", start);
       upstream.searchParams.set("ENDDATETIME", end);
     } else if (recent) {
-      upstream.searchParams.set("recent", recent);
+      upstream.searchParams.set("timespan", recent);
     }
 
     if (domain) upstream.searchParams.set("domain", domain);
