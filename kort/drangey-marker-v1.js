@@ -16,13 +16,14 @@
   bubble.target = "_blank";
   bubble.rel = "noopener";
   bubble.setAttribute("role", "link");
-  bubble.setAttribute("aria-label", "Skoða Drangey í þrívídd (opnast í nýjum flipa)");
   bubble.textContent = "3D";
   // Do not let a tap on the link also count as a tap on the map.
   bubble.addEventListener("click", event => event.stopPropagation());
 
   const marker = new maplibregl.Marker({element: bubble, anchor: "bottom", offset: [0, -10]})
     .setLngLat(drangey);
+  // MapLibre assigns its own label during marker construction.
+  bubble.setAttribute("aria-label", "Skoða Drangey í þrívídd (opnast í nýjum flipa)");
   let visible = false;
 
   function sync() {
