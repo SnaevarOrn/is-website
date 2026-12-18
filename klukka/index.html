@@ -1,201 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="is" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ís.is — Klukka</title>
-
-  <!-- Favicons -->
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.png" sizes="32x32">
-  <link rel="icon" href="/favicon.png" sizes="16x16">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-  <script>
-  (function () {
-    const raw = localStorage.getItem('is.pref.theme'); // JSON string: "dark" | "light"
-    let t = null;
-    try { t = raw ? JSON.parse(raw) : null; } catch { t = null; }
-
-    // fallback: system preference
-    if (t !== 'dark' && t !== 'light') {
-      const systemLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-      t = systemLight ? 'light' : 'dark';
-    }
-
-    document.documentElement.setAttribute('data-theme', t);
-  })();
-</script>
-
-
-  <!-- Global -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page only -->
-  <link rel="stylesheet" href="/assets/css/pages/clock.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Klukka með tímabeltum, vísum og skjástillingum.">
+<meta name="theme-color" content="#101922" id="metaThemeColor">
+<title>Klukka | ís.is</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/klukka/clock-v3.css">
+<script src="/assets/js/prefs.js"></script>
+<script>try{ const t=window.prefs?.get("theme",null)??localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t; }catch{}</script>
+<script defer src="/klukka/clock-v3.js"></script>
 </head>
-
-<body class="clock-page">
-  <header class="clock-header">
-    <div class="clock-hdr">
-      <a class="clock-back" href="/" aria-label="Til baka">←</a>
-
-      <div class="clock-hdr-center" aria-label="Dagsetning">
-        <div class="clock-hdr-date" id="hdrDateTop">—</div>
-        <div class="clock-hdr-weekday" id="hdrWeekday">—</div>
-      </div>
-
-      <div class="clock-menu-wrap">
-        <button class="clock-menu-btn" id="menuBtn" aria-label="Valmynd">
-          <div class="clock-burger" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </div>
-        </button>
-
-        <div class="clock-dropdown" id="dropdown" role="menu" aria-label="Valmynd">
-          <div class="clock-drop-row">
-            <div class="clock-drop-label">Tímabelti</div>
-            <select id="tzSelect" aria-label="Velja tímabelti"></select>
-          </div>
-
-          <div class="clock-drop-sep"></div>
-
-          <div class="clock-drop-row">
-            <div class="clock-toggle">
-              <label for="themeToggle">Dark / Light</label>
-              <input id="themeToggle" type="checkbox" aria-label="Skipta um þema">
-            </div>
-          </div>
-
-          <div class="clock-drop-sep"></div>
-
-          <div class="clock-drop-row">
-            <button class="clock-drop-btn" id="setupBtn" type="button">
-              Uppsetning <span id="setupChevron">▾</span>
-            </button>
-
-            <div class="clock-drop-sub" id="setupPanel">
-              <div class="clock-row">
-                <div class="clock-row-title">Tímasnið</div>
-                <select id="timeFormat" aria-label="Tímasnið">
-                  <option value="24">24h</option>
-                  <option value="12">12h (AM/PM)</option>
-                </select>
-              </div>
-
-              <div class="clock-drop-sep clock-mini-sep"></div>
-
-              <div class="clock-toggle">
-                <label for="showAnalog">Sýna analog</label>
-                <input id="showAnalog" type="checkbox">
-              </div>
-              <div class="clock-toggle">
-                <label for="showDigital">Sýna digital</label>
-                <input id="showDigital" type="checkbox">
-              </div>
-
-              <div class="clock-drop-sep clock-mini-sep"></div>
-
-              <button class="clock-drop-btn" id="analogBtn" type="button">
-                Analog stillingar <span id="analogChevron">▾</span>
-              </button>
-              <div class="clock-drop-sub" id="analogPanel">
-                <div class="clock-row">
-                  <div class="clock-row-title">Hreyfing vísa</div>
-                  <select id="handMode" aria-label="Hreyfing vísa">
-                    <option value="smooth">Smooth</option>
-                    <option value="tick">Tick</option>
-                  </select>
-                </div>
-
-                <div class="clock-toggle">
-                  <label for="showHourNums">Klst tölur</label>
-                  <input id="showHourNums" type="checkbox">
-                </div>
-
-                <div class="clock-toggle">
-                  <label for="showMinNums">Mínútur</label>
-                  <input id="showMinNums" type="checkbox">
-                </div>
-              </div>
-
-              <button class="clock-drop-btn" id="digitalBtn" type="button">
-                Digital stillingar <span id="digitalChevron">▾</span>
-              </button>
-              <div class="clock-drop-sub" id="digitalPanel">
-                <div class="clock-toggle">
-                  <label for="sevenSeg">Seven-segment</label>
-                  <input id="sevenSeg" type="checkbox">
-                </div>
-
-                <div class="clock-row">
-                  <div class="clock-row-title">Litur</div>
-                  <input type="color" id="digitColor" aria-label="Velja lit">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="clock-drop-sep"></div>
-
-          <div class="clock-drop-row">
-            <button class="clock-drop-btn" id="fsBtn" type="button">
-              Fullscreen <span>⛶</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
+<body>
+<header class="top wrap"><a href="/WOD/">‹ Tími</a><div class="top-tools"><button id="theme" type="button">Ljóst þema</button><button id="focus" type="button" aria-pressed="false">Stækka</button></div></header>
+<main class="wrap">
+<section class="clock-card" aria-labelledby="title">
+  <div class="clock-head"><div><p class="eyebrow">TÍMAVERKFÆRI</p><h1 id="title">Klukka</h1></div>
+  <label for="zone">Tímabelti<select id="zone"></select></label></div>
+  <div id="stage" class="stage">
+    <div id="face" class="face" aria-hidden="true">
+      <svg viewBox="0 0 240 240" class="dial" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="120" cy="120" r="114" class="rim"/><g id="ticks"></g><g id="hours"></g><g id="minutes"></g>
+        <line id="hand-hour" x1="120" y1="122" x2="120" y2="66"/><line id="hand-minute" x1="120" y1="122" x2="120" y2="43"/><line id="hand-second" x1="120" y1="136" x2="120" y2="32"/><circle class="pin" cx="120" cy="120" r="5"/>
+      </svg>
     </div>
-  </header>
-
-  <main class="clock-main">
-    <div class="clock-wrap">
-      <div class="clock-card">
-
-        <div class="clock-digitalWrap" id="digitalWrap">
-          <div class="clock-digitalTime" id="digitalTime">--:--:--</div>
-        </div>
-
-        <div class="clock-analogWrap" id="analogWrap">
-          <div class="clock-analog" id="analogClock" aria-label="Analog klukka">
-            <div class="clock-ticks" id="ticks"></div>
-            <div class="clock-numbers" id="numbers"></div>
-            <div class="clock-hand clock-hour" id="hHand"></div>
-            <div class="clock-hand clock-min"  id="mHand"></div>
-            <div class="clock-hand clock-sec"  id="sHand"></div>
-            <div class="clock-center-dot"></div>
-          </div>
-        </div>
-
-        <div class="clock-pill-row">
-          <div class="clock-pill">
-            <span class="clock-dot" id="syncDot"></span>
-            <span class="clock-spinner" id="syncSpin" aria-hidden="true"></span>
-            <span id="syncText">Tími: net</span>
-          </div>
-          <button class="clock-info-btn" id="infoBtn" aria-label="Upplýsingar">ⓘ</button>
-        </div>
-
-        <div class="clock-nerd" id="nerdBox" aria-live="polite">
-          <div class="clock-kv"><b>Zone</b><span id="nTz">—</span></div>
-          <div class="clock-kv"><b>Sync age</b><span id="nAge">—</span></div>
-          <div class="clock-kv"><b>RTT</b><span id="nRtt">—</span></div>
-          <div class="clock-kv"><b>Offset target</b><span id="nOffT">—</span></div>
-          <div class="clock-kv"><b>Offset live</b><span id="nOff">—</span></div>
-          <div class="clock-kv"><b>Drift</b><span id="nPpm">—</span></div>
-          <div class="clock-kv"><b>Scale</b><span id="nScale">—</span></div>
-          <div class="clock-kv"><b>Source</b><span id="nSrc">—</span></div>
-        </div>
-
-      </div>
+    <div class="readout">
+      <p id="location" class="location">Reykjavík</p>
+      <time id="timestamp" class="timestamp">–:–:–</time>
+      <svg id="digital-segments" viewBox="0 0 338 70" aria-hidden="true" hidden><g id="digits"></g></svg>
+      <span id="day-period" class="day-period" aria-hidden="true" hidden></span>
+      <p id="date">–</p><p id="offset" class="subtle"></p>
     </div>
-  </main>
-
-  <script src="/assets/js/prefs.js" defer></script>
-<script src="/assets/js/theme.js" defer></script>
-<script src="/assets/js/clock.js" defer></script>
-
+  </div>
+  <div class="quick" aria-label="Flýtival tímabeltis"><button data-zone="Atlantic/Reykjavik" type="button">Reykjavík</button><button data-zone="Europe/London" type="button">London</button><button data-zone="America/New_York" type="button">New York</button><button data-zone="Asia/Tokyo" type="button">Tókýó</button></div>
+</section>
+<details class="settings">
+ <summary>Skjástillingar</summary>
+ <div class="settings-grid">
+  <fieldset><legend>Útlit</legend>
+   <label for="format">Tímasnið<select id="format"><option value="24">24 klst.</option><option value="12">12 klst. (AM/PM)</option></select></label>
+   <label class="check"><input type="checkbox" id="analog" checked> Sýna vísaklukku</label>
+   <label class="check"><input type="checkbox" id="digital" checked> Sýna stafræna klukku</label>
+  </fieldset>
+  <fieldset><legend>Vísaklukka</legend>
+   <label for="motion">Hreyfing vísa<select id="motion"><option value="tick">Í sekúnduskrefum</option><option value="smooth">Mjúk</option></select></label>
+   <label class="check"><input type="checkbox" id="hour-numbers"> Sýna klukkustundatölur</label>
+   <label class="check"><input type="checkbox" id="minute-numbers"> Sýna mínútutölur</label>
+  </fieldset>
+  <fieldset><legend>Stafræn klukka</legend>
+   <label class="check"><input type="checkbox" id="segment"> Sýna sjö strika tölustafi</label>
+   <label for="digit-color">Litur stafa <input id="digit-color" type="color" value="#a3efcf"></label>
+   <button id="color-reset" type="button">Sjálfgefinn litur</button>
+  </fieldset>
+ </div>
+</details>
+<p class="notice" id="notice" role="status" hidden></p>
+<footer class="subtle">Tíminn kemur frá klukku tækisins. Tímabelti og sumartími miðast við vafrann.</footer>
+<noscript><p>Kveiktu á JavaScript til að sýna klukkuna.</p></noscript>
+</main>
 </body>
 </html>

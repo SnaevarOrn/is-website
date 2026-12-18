@@ -1,68 +1,50 @@
-<!DOCTYPE html>
-<html lang="is" data-theme="light">
+<!doctype html>
+<html lang="is" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>ís.is - Tímaverkfæri</title>
-  <meta name="description" content="WOD timer, tímarar, skeiðklukka, niðurtalning, AMRAP og EMOM. Hreint, einfalt og fljótlegt viðmót fyrir æfingar og interval." />
-
-  
-  <!-- Favicons -->
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.png" sizes="32x32">
-  <link rel="icon" href="/favicon.png" sizes="16x16">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-  <meta name="theme-color" content="#ffffff" id="metaThemeColor">
-
-  <!-- Shared CSS -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="/assets/css/pages/wod.css">
-
-  <!-- prefs.js must load BEFORE we call prefs.* (avoid flash) -->
-  <script src="/assets/js/prefs.js"></script>
-  <script>
-    if (window.prefs && typeof prefs.applyThemeFromStorage === "function") {
-      prefs.applyThemeFromStorage();
-    }
-  </script>
-
-  <!-- Shared JS -->
-  <script defer src="/assets/js/utils.js"></script>
-  <script defer src="/assets/js/site.js"></script>
-  <script defer src="/assets/js/i18n.js"></script>
-  <script defer src="/assets/js/theme.js"></script>
-
-  <!-- Page JS -->
-  <script defer src="/assets/js/pages/wod.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Skeiðklukka, niðurtalning og æfingatímamælar fyrir AMRAP, EMOM og vinnu/hvíld.">
+<meta name="theme-color" id="themeColor" content="#101922">
+<title>Tími | ís.is</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/WOD/timi-v3.css">
+<script src="/assets/js/prefs.js"></script>
+<script>try { if (window.prefs?.get("theme", "dark")==="light") {document.documentElement.dataset.theme="light";document.getElementById("themeColor").content="#eef3f7";} } catch {}</script>
+<script defer src="/WOD/timi-engine-v3.js"></script>
+<script defer src="/WOD/timi-v3.js"></script>
 </head>
-
-<body class="wod-page">
-  <header class="wod-header">
-    <div class="wod-hdr">
-      <a class="wod-back" href="/" aria-label="Til baka">←</a>
-      <div class="wod-title">WOD</div>
-
-      <!-- Button-style theme toggle (calls prefs.toggleTheme via wod.js) -->
-      <button class="icon-btn" id="themeBtn" aria-label="Skipta um þema" aria-pressed="false">◐</button>
-    </div>
-  </header>
-
-  <main class="wod-main">
-    <div class="wod-card" role="region" aria-label="WOD timers">
-      <div class="wod-grid">
-        <!-- New top button -->
-        <button class="wod-btn" onclick="location.href='/klukka/'">Klukka</button>
-        <button class="wod-btn" onclick="location.href='./skeidklukka/'">Skeiðklukka</button>
-        <button class="wod-btn" onclick="location.href='./nidurtalning/'">Niðurtalning</button>
-        <button class="wod-btn" onclick="location.href='./amrap/'">AMRAP</button>
-        <button class="wod-btn" onclick="location.href='./emom/'">EMOM</button>
-      </div>
-    </div>
-  </main>
+<body>
+<header class="shell topbar"><a href="/" aria-label="Forsíða ís.is">‹ ís.is</a><div><a href="/klukka/" class="button">Klukka</a><button type="button" id="theme">Ljóst þema</button></div></header>
+<main class="shell">
+<header class="intro"><p class="kicker">ÍS.IS / TÍMAVERKFÆRI</p><h1>Tími<span>.</span></h1><p>Frá einu millibili upp í heila æfingu.</p></header>
+<nav aria-label="Veldu tímamæli" class="modes" id="modes">
+<button type="button" data-mode="skeidklukka">Skeiðklukka</button><button type="button" data-mode="nidurtalning">Niðurtalning</button><button type="button" data-mode="amrap">AMRAP</button><button type="button" data-mode="emom">EMOM</button><button type="button" data-mode="interval">Vinna / hvíld</button>
+</nav>
+<div class="workbench">
+<section class="stage" aria-labelledby="stage-title" id="stage">
+  <div class="stage-top"><h2 id="stage-title">Skeiðklukka</h2><button id="focus-mode" type="button" aria-pressed="false">Stór skjár</button></div>
+  <div id="phase" class="phase" role="status">Tilbúið</div>
+  <div class="readout" id="readout" role="timer" aria-live="off" aria-label="Tími">00:00<span id="fraction"></span></div>
+  <div id="round-line" class="round" aria-live="off"></div>
+  <progress id="progress" value="0" max="100" hidden aria-label="Framvinda tímamælis"></progress>
+  <div class="stage-actions"><button class="primary" id="start" type="button">Byrja</button><button id="split" type="button" disabled>Millitími</button><button id="reset" type="button" disabled>Endurstilla</button></div>
+</section>
+<section class="panel setup" aria-labelledby="setup-title">
+  <h2 id="setup-title">Stillingar</h2><p class="muted" id="mode-help"></p>
+  <form id="config" novalidate><fieldset id="config-fields"><legend class="sr">Stillingar tímamælis</legend>
+  <div class="fields" id="fields"></div><div id="presets" class="presets"></div>
+  </fieldset></form>
+  <details id="extras"><summary>Hljóð og skjár</summary>
+    <label class="check"><input type="checkbox" id="sound"> Hljóðmerki við skipti</label>
+    <label for="volume" class="slider">Hljóðstyrkur <input type="range" id="volume" min="0" max="100" value="40"></label>
+    <label class="check"><input type="checkbox" id="awake"> Halda skjánum vakandi ef vafrinn leyfir</label>
+  </details>
+  <p id="feedback" class="muted" role="status"></p>
+</section>
+</div>
+<section class="panel history" id="history" hidden aria-labelledby="history-title"><div class="stage-top"><h2 id="history-title">Millitímar</h2><button id="copy-history" type="button">Afrita</button></div><p id="history-note" role="status" class="muted"></p><div class="table-wrap"><table><thead><tr><th scope="col">Nr.</th><th scope="col">Frá síðasta</th><th scope="col">Samtals</th></tr></thead><tbody id="splits"></tbody></table></div></section>
+<noscript><p>Kveiktu á JavaScript til að nota tímaverkfærin.</p></noscript>
+<footer>Tíminn leiðréttist þegar þú kemur aftur í flipann. Hljóð er ekki tryggt ef skjárinn læsist eða vafrinn fer í bakgrunn.</footer>
+</main>
 </body>
 </html>
