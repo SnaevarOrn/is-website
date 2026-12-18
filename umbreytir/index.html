@@ -1,148 +1,44 @@
-<!DOCTYPE html>
-<html lang="is" data-theme="light">
+<!doctype html>
+<html lang="is" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ís.is — Umbreytir</title>
-
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.png" sizes="32x32">
-  <link rel="icon" href="/favicon.png" sizes="16x16">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-  <meta name="theme-color" content="#ffffff" id="metaThemeColor">
-
-  <!-- Hard-set theme BEFORE CSS to avoid flash / mismatch -->
-  <script>
-    (function () {
-      const t = localStorage.getItem("theme");
-      const theme = (t === "light") ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", theme);
-      const meta = document.getElementById("metaThemeColor");
-      if (meta) meta.setAttribute("content", theme === "light" ? "#ffffff" : "#0b0f14");
-    })();
-  </script>
-
-  <!-- prefs.js must load BEFORE we call prefs.* (avoid flash) -->
-  <script src="/assets/js/prefs.js"></script>
-  <script>
-    if (window.prefs && typeof prefs.applyThemeFromStorage === "function") {
-      prefs.applyThemeFromStorage();
-    }
-  </script>
-
-  <!-- Shared JS -->
-  <script defer src="/assets/js/utils.js"></script>
-  <script defer src="/assets/js/site.js"></script>
-  <script defer src="/assets/js/i18n.js"></script>
-  <script defer src="/assets/js/theme.js"></script>
-
-  <!-- Shared CSS -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="/assets/css/pages/umbreytir.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Umbreyttu lengd, þrýstingi, rennsli, hitastigi og fleiri einingum samstundis.">
+<meta name="theme-color" content="#111921" id="themeColor">
+<title>Einingaumbreytir | ís.is</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/umbreytir/units-v2.css">
+<script src="/assets/js/prefs.js"></script>
+<script>try { if (window.prefs?.get("theme", "dark")==="light") {document.documentElement.dataset.theme="light";document.getElementById("themeColor").content="#edf3f6";} } catch {}</script>
+<script defer src="/umbreytir/units-v2.js"></script>
 </head>
-
 <body>
-  <header class="page-header">
-    <div class="brand">
-      <a class="brand-link" href="/" aria-label="Fara á forsíðu">ís.is</a>
-      <span class="brand-sep">·</span>
-      <span class="brand-page">Umbreytir</span>
+<header class="wrap top"><a href="/" aria-label="Forsíða ís.is">‹ ís.is</a><button type="button" id="theme">Ljóst þema</button></header>
+<main class="wrap">
+  <header class="intro"><p class="eyebrow">VERKFÆRI / EININGAR</p><h1>Einingaumbreytir</h1><p>Veldu einingar og sláðu inn gildi. Niðurstaðan uppfærist um leið.</p></header>
+  <section class="panel" aria-label="Umbreyting">
+    <div class="settings-row">
+      <label for="category">Flokkur<select id="category"></select></label>
+      <label for="precision">Aukastafir<select id="precision"><option value="auto">Sjálfvirkt</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
     </div>
-
-    <nav class="top-nav" aria-label="Leiðsögn">
-      <a class="nav-link" href="/frettir/">Fréttir</a>
-      <a class="nav-link" href="/klukka/">Klukka</a>
-      <a class="nav-link" href="/dagatal/">Dagatal</a>
-      <a class="nav-link is-active" href="/umbreytir/">Umbreytir</a>
-    </nav>
-  </header>
-
-  <main class="wrap">
-    <section class="tool-card" aria-label="Umbreytir">
-      <div class="tool-head">
-        <h1 class="tool-title">Umbreyta einingum</h1>
-      </div>
-
-      <div class="tool-body">
-        <!-- 1) Category alone -->
-        <div class="row row-1">
-          <label class="field">
-            <span class="label">Flokkur</span>
-            <select id="cat" class="control"></select>
-          </label>
-        </div>
-
-        <!-- 2) Value + From unit -->
-        <div class="row row-pair">
-          <label class="field">
-            <span class="label">Gildi</span>
-            <input id="fromVal" class="control mono" inputmode="decimal" autocomplete="off"
-                   spellcheck="false" placeholder="t.d. 12,5" />
-          </label>
-
-          <label class="field">
-            <span class="label">Frá</span>
-            <select id="fromUnit" class="control"></select>
-          </label>
-        </div>
-
-        <!-- 3) Result + To unit -->
-        <div class="row row-pair">
-          <label class="field">
-            <span class="label">Niðurstaða</span>
-            <input id="toVal" class="control mono" readonly />
-            <span class="hint" id="statusHint">—</span>
-          </label>
-
-          <label class="field">
-            <span class="label">Í</span>
-            <select id="toUnit" class="control"></select>
-          </label>
-        </div>
-
-        <div class="actions">
-          <button id="swapBtn" class="btn" type="button" title="Skipta um einingar">Skipta</button>
-          <button id="copyBtn" class="btn" type="button" title="Afrita niðurstöðu">Afrita</button>
-          <button id="clearBtn" class="btn" type="button" title="Hreinsa">Hreinsa</button>
-
-          <span class="spacer"></span>
-
-          <label class="field inline">
-            <span class="label">Aukastafir</span>
-            <select id="round" class="control small">
-              <option value="auto">Sjálfgefið</option>
-              <option value="0">0</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="6">6</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="quick">
-          <div class="quick-title">Flýtival</div>
-          <div class="chips" id="chips"></div>
-        </div>
-
-        <details class="details">
-          <summary>Útskýring</summary>
-          <div class="details-body" id="explain">
-            Veldu flokk, einingar og sláðu inn gildi.
-          </div>
-        </details>
-      </div>
-
-      <div class="tool-foot">
-      </div>
-    </section>
-  </main>
-
-  <script src="/assets/js/pages/umbreytir.js"></script>
+    <div class="conversion">
+      <div class="side"><label for="sourceUnit">Úr<select id="sourceUnit"></select></label>
+      <label for="amount">Gildi<input id="amount" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="t.d. 12,5" maxlength="100" aria-describedby="inputHelp status"></label></div>
+      <button type="button" id="swap" class="swap" aria-label="Víxla einingum og nota niðurstöðuna sem gildi" title="Víxla einingum"><span aria-hidden="true">⇄</span></button>
+      <div class="side result-side"><label for="targetUnit">Í<select id="targetUnit"></select></label>
+      <span class="output-label" id="result-label">Niðurstaða</span><output id="result" aria-labelledby="result-label" aria-live="polite">–</output></div>
+    </div>
+    <div class="actionbar"><button type="button" id="copy" class="primary" disabled>Afrita niðurstöðu</button><button type="button" id="clear">Hreinsa</button><span id="status" role="status"></span></div>
+    <p class="muted" id="inputHelp">Komma eða punktur sem tugabrot. Bil til að skilja þúsundir.</p>
+  </section>
+  <section class="presets" aria-labelledby="quick-label"><h2 id="quick-label">Algengar umbreytingar</h2><div class="chips" id="quick"></div></section>
+  <details class="details" id="more-units"><summary>Berðu saman fleiri einingar</summary>
+    <p class="muted" id="more-empty">Sláðu inn gildi til að sjá aðrar einingar úr sama flokki.</p>
+    <div id="table-wrap" hidden><table aria-label="Niðurstöður fyrir aðrar einingar"><thead><tr><th scope="col">Eining</th><th scope="col">Gildi</th></tr></thead><tbody id="unit-rows"></tbody></table></div>
+  </details>
+  <details class="details"><summary>Formúla og heimildir</summary><p id="formula"></p><p class="muted" id="category-note"></p><p><a href="https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors">NIST: umbreytingarstuðlar</a></p></details>
+  <noscript><p>Kveiktu á JavaScript til að nota umbreytinn.</p></noscript>
+  <footer>Reiknað í vafranum. Einingaval og námundun vistast, en innslátturinn ekki.</footer>
+</main>
 </body>
 </html>
