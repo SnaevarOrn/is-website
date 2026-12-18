@@ -1,175 +1,198 @@
-<!DOCTYPE html>
-<html lang="is" data-theme="light">
+<!doctype html>
+<html lang="is">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ís.is — slemb</title>
-
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.png" sizes="32x32">
-  <link rel="icon" href="/favicon.png" sizes="16x16">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-  <meta name="theme-color" content="#ffffff" id="metaThemeColor">
-
-  <!-- Shared CSS -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="/assets/css/pages/slemb.css">
-
-  <!-- prefs.js must load BEFORE we call prefs.* (avoid flash) -->
-  <script src="/assets/js/prefs.js"></script>
-  <script>
-    if (window.prefs && typeof prefs.applyThemeFromStorage === "function") {
-      prefs.applyThemeFromStorage();
-    }
-  </script>
-
-  <!-- Shared JS -->
-  <script defer src="/assets/js/utils.js"></script>
-  <script defer src="/assets/js/site.js"></script>
-  <script defer src="/assets/js/i18n.js"></script>
-  <script defer src="/assets/js/theme.js"></script>
-
-  <!-- Page JS -->
-  <script defer src="/assets/js/pages/slemb.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lukkuhjól, bingó, teningar og slembival.">
+<meta name="theme-color" content="#13101d" id="metaThemeColor">
+<title>Slembival | ís.is</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/slemb/slemb-v2.css">
+<script defer src="/assets/js/prefs.js"></script>
+<script defer src="/slemb/slemb-v2.js"></script>
+<script defer src="/slemb/draw-v2.js"></script>
+<script defer src="/slemb/game-v2.js"></script>
+<script defer src="/slemb/extra-v2.js"></script>
 </head>
-
-<body class="slemb-page">
-  <!-- Standard header -->
-  <header class="slemb-header">
-    <div class="slemb-hdr">
-      <a class="slemb-back" href="/" aria-label="Til baka">←</a>
-      <div class="slemb-title">slemb</div>
-      <button class="icon-btn" id="themeBtn" aria-label="Skipta um þema" aria-pressed="false">◐</button>
+<body>
+<header class="shell topbar"><a href="/">‹ ís.is</a><button id="slembTheme" type="button" aria-pressed="false">Ljóst þema</button></header>
+<main class="shell">
+  <div id="slembHome">
+    <section class="hero" aria-labelledby="slemb-title">
+      <p class="kicker">NÍU LEIÐIR TIL AÐ VELJA</p>
+      <h1 id="slemb-title" tabindex="-1">Slembi<span>val.</span></h1>
+      <p>Þegar enginn vill ráða. Snúðu, dragðu eða kastaðu.</p>
+    </section>
+    <nav aria-label="Slembiverkfæri" class="tools">
+<a class="tool feature" href="#hjol" data-tool="hjol"><span class="glyph" aria-hidden="true">◉</span><span><strong>Lukkuhjól</strong><small>Snúðu hjólinu og láttu það velja.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#bingo" data-tool="bingo"><span class="glyph" aria-hidden="true">✦</span><span><strong>Bingó</strong><small>75 eða 90 kúlur. Engin kemur tvisvar.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#nafnalisti" data-tool="nafnalisti"><span class="glyph" aria-hidden="true">✧</span><span><strong>Nöfn og lið</strong><small>Dragðu vinningshafa eða skiptu í lið.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#teningar" data-tool="teningar"><span class="glyph" aria-hidden="true">⚄</span><span><strong>Teningar</strong><small>Frá einum d6 upp í 2d20+3.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#urdrattur" data-tool="urdrattur"><span class="glyph" aria-hidden="true">#</span><span><strong>Talnaútdráttur</strong><small>Dragðu tölur úr þínu eigin bili.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#vaegid" data-tool="vaegid"><span class="glyph" aria-hidden="true">≈</span><span><strong>Vægt val</strong><small>Sumir valkostir fá meiri séns en aðrir.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#stokkur" data-tool="stokkur"><span class="glyph" aria-hidden="true">♠</span><span><strong>Spilastokkur</strong><small>Stokkaðu og dragðu úr 52 spilum.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#timi" data-tool="timi"><span class="glyph" aria-hidden="true">◷</span><span><strong>Dagur og tími</strong><small>Finndu dag eða tímasetningu innan bils.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tool" href="#meira" data-tool="meira"><span class="glyph" aria-hidden="true">◐</span><span><strong>Mynt og litir</strong><small>Kastaðu krónu eða búðu til litapallettu.</small></span><span class="arrow" aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+  <a href="#" class="back" id="slembBack" hidden>‹ Öll verkfæri</a>
+  <section class="mode" data-mode="urdrattur" hidden aria-labelledby="draw-heading">
+  <h2 id="draw-heading">Talnaúrdráttur</h2>
+  <p>Dragðu eina tölu eða heilan bunka úr bilinu sem þú velur.</p>
+  <form id="draw-numbers">
+    <div class="fields">
+      <label>Frá <input name="min" type="number" step="1" value="1" required></label>
+      <label>Til <input name="max" type="number" step="1" value="100" required></label>
+      <label>Fjöldi <input name="count" type="number" min="1" max="100" value="1" required></label>
     </div>
-  </header>
-
-  <main class="slemb-main">
-    <div class="slemb-wrap">
-
-      <section class="slemb-panel">
-        <div class="slemb-head">
-          <h1>Litlir random-verkfærahnífar</h1>
-          <p>
-            Úrdrættir, val, teningar, tími… Fullkomið til að leysa ágreining án blóðsúthellinga.
-            (Nema í Monopoly.)
-          </p>
-        </div>
-
-        <div class="slemb-grid">
-          <!-- 1 -->
-          <div class="slemb-card">
-            <h2>Talnasvið / úrdráttur</h2>
-            <p>Veldu min–max og fáðu 1 eða N tölur. Með/án endurtekningar, röðun og saga.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Tilbúið</span>
-              <a class="slemb-go" href="/slemb/urdrattur/">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 2 -->
-          <div class="slemb-card">
-            <h2>Vægið úrval</h2>
-            <p>Lista-val þar sem sumir valkostir eru líklegri en aðrir. “50% pizza, 10% salat”.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Tilbúið</span>
-              <a class="slemb-go" href="/slemb/vaegid/">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 3 -->
-          <div class="slemb-card">
-            <h2>Nafnalisti</h2>
-            <p>Settu nöfn og dragðu 1 eða N. Með/án endurtekningar og saga.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Tilbúið</span>
-              <a class="slemb-go" href="/slemb/nafnalisti/">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 4 -->
-          <div class="slemb-card">
-            <h2>Lukkuhjól / rúlletta</h2>
-            <p>Snúðu hjóli með sneiðum. Hentar fyrir “hver byrjar?” og “hvað næst?”.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Tilbúið</span>
-              <a class="slemb-go" href="/slemb/hjol/" tabindex="-1" aria-disabled="true">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 5 -->
-          <div class="slemb-card">
-            <h2>Bingó-stjórnandi</h2>
-            <p>Kallar út tölur (1–75 eða 1–90) án endurtekningar, sýnir dregið og næst.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Tilbúið</span>
-              <a class="slemb-go" href="/slemb/bingo/">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 6 -->
-          <div class="slemb-card is-disabled" aria-disabled="true">
-            <h2>Spilastokkur</h2>
-            <p>Stokka 52 spil, draga 1–N, sýna notað/eftir. Einnig custom stokkar.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Kemur fljótlega</span>
-              <a class="slemb-go" href="/slemb/stokkur/" tabindex="-1" aria-disabled="true">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 7 -->
-          <div class="slemb-card">
-            <h2>Teningar</h2>
-            <p>Dice-notation: 1d6, 2d20+3. Sýnir köst og heild.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Tilbúið</span>
-              <a class="slemb-go" href="/slemb/teningar/">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 8 -->
-          <div class="slemb-card is-disabled" aria-disabled="true">
-            <h2>Tilviljunarkenndur tími/dagsetning</h2>
-            <p>Veldu tímabil og fáðu random dag/tíma. Hentar fyrir “hvenær?” án endalausra chat-þráða.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Kemur fljótlega</span>
-              <a class="slemb-go" href="/slemb/timi/" tabindex="-1" aria-disabled="true">Opna →</a>
-            </div>
-          </div>
-
-          <!-- 9 -->
-          <div class="slemb-card is-disabled" aria-disabled="true">
-            <h2>Meira</h2>
-            <p>Seinna: random litapalletta, “pick one” með filterum, o.s.frv.</p>
-            <div class="slemb-row">
-              <span class="slemb-tag">Seinna</span>
-              <a class="slemb-go" href="/slemb/meira/" tabindex="-1" aria-disabled="true">Opna →</a>
-            </div>
-          </div>
-        </div>
-
-        <footer class="slemb-footer">
-          <div>ís.is — slemb</div>
-          <div style="opacity:.9;">
-            Byrjað á 5/8. Næst: <b>hjól</b> (skemmtilegt) eða <b>stokkur</b> (snyrtilegt).
-          </div>
-        </footer>
-      </section>
-
+    <div class="actions">
+      <label><input name="repeat" type="checkbox"> Leyfa endurtekningu</label>
+      <label><input name="sort" type="checkbox"> Raða niðurstöðum</label>
     </div>
-  </main>
+    <div class="actions"><button class="primary" type="submit">Draga tölur</button><button type="button" data-copy disabled>Afrita</button></div>
+  </form>
+  <div class="result" role="status" aria-live="polite">Tölurnar birtast hér.</div>
+  <details data-history hidden><summary>Síðustu útdrættir</summary><ol></ol></details>
+</section>
 
-  <script>
-    // Make disabled cards truly non-clickable (also if someone taps the card area)
-    document.querySelectorAll(".slemb-card.is-disabled").forEach(card => {
-      card.addEventListener("click", (e) => e.preventDefault());
-    });
-    document.querySelectorAll(".slemb-card.is-disabled .slemb-go").forEach(a => {
-      a.addEventListener("click", (e) => e.preventDefault());
-    });
-  </script>
+<section class="mode" data-mode="vaegid" hidden aria-labelledby="weighted-heading">
+  <h2 id="weighted-heading">Val með vægi</h2>
+  <p>Hærra vægi þýðir meiri líkur. Vægin þurfa ekki að leggja saman í 100.</p>
+  <form id="draw-weighted">
+    <label for="weighted-entries">Valkostur og vægi, eitt par í hverri línu</label>
+    <textarea id="weighted-entries" name="entries" rows="4" maxlength="10000" required spellcheck="false">Pizza | 5
+Sushi | 3
+Salat | 2</textarea>
+    <p class="muted">Dæmi: „Pizza | 5“. Komma eða punktur má tákna tugabrot.</p>
+    <div class="actions"><button class="primary" type="submit">Velja einn</button><button type="button" data-odds>Sjá líkur</button><button type="button" data-copy disabled>Afrita</button></div>
+  </form>
+  <div class="result" role="status" aria-live="polite">Hvaða valkostur hlýtur hnossið?</div>
+  <ul class="chips" data-chances hidden></ul>
+</section>
+
+<section class="mode" data-mode="nafnalisti" hidden aria-labelledby="names-heading">
+  <h2 id="names-heading">Nöfn og lið</h2>
+  <p>Dragðu nöfn af lista eða skiptu honum af handahófi í jafnstór lið, eins og kostur er.</p>
+  <form id="draw-names">
+    <label for="name-entries">Nöfn, eitt í hverri línu</label>
+    <textarea id="name-entries" name="entries" rows="4" maxlength="12000" required placeholder="Alda&#10;Birkir&#10;Dísa&#10;Elías"></textarea>
+    <p class="muted" data-count>0 nöfn. Hver lína er ein færsla.</p>
+    <div class="fields">
+      <label>Aðgerð <select name="action"><option value="draw">Draga nöfn</option><option value="teams">Skipta í lið</option></select></label>
+      <label><span data-quantity>Fjöldi nafna</span> <input name="count" type="number" min="1" max="100" value="1" required></label>
+    </div>
+    <div class="actions" data-name-repeat><label><input name="repeat" type="checkbox"> Leyfa að sama færsla dragist aftur</label></div>
+    <div class="actions"><button class="primary" type="submit">Draga nöfn</button><button type="button" data-copy disabled>Afrita</button></div>
+  </form>
+  <div class="result" role="status" aria-live="polite">Niðurstaðan birtist hér.</div>
+  <details data-history hidden><summary>Síðustu niðurstöður</summary><ol></ol></details>
+</section>
+
+<section class="mode" data-mode="teningar" hidden aria-labelledby="dice-heading">
+  <h2 id="dice-heading">Teningar</h2>
+  <p>Veldu tilbúið kast eða skrifaðu þína eigin teningaformúlu.</p>
+  <form id="draw-dice">
+    <label for="dice-expression">Teningaformúla, til dæmis 2d20+3</label>
+    <input id="dice-expression" name="expression" maxlength="48" value="2d6" required spellcheck="false" autocomplete="off" autocapitalize="off">
+    <div class="actions" aria-label="Flýtival á teningum">
+      <button type="button" data-dice="1d6">1d6</button><button type="button" data-dice="2d6">2d6</button><button type="button" data-dice="1d20">1d20</button><button type="button" data-dice="2d20+3">2d20+3</button>
+    </div>
+    <div class="actions"><button class="primary" type="submit">Kasta teningum</button><button type="button" data-copy disabled>Afrita</button></div>
+  </form>
+  <div class="result" role="status" aria-live="polite">Kastaðu til að sjá hvað kemur upp.</div>
+  <details data-history hidden><summary>Síðustu köst</summary><ol></ol></details>
+</section>
+
+<section class="mode" data-mode="hjol" hidden aria-labelledby="wheel-title">
+  <h2 id="wheel-title">Valhjól</h2>
+  <p class="muted">Veldu hver byrjar, hvað er í matinn eða hvert þið farið. Allir valkostir eiga jafna möguleika.</p>
+  <div class="slemb-wheel-layout">
+    <div>
+      <label for="wheel-options">Valkostir, einn í hverri línu</label>
+      <textarea id="wheel-options" rows="5" maxlength="1800">Pítsa
+Takkó
+Ramen
+Hamborgari</textarea>
+      <p class="muted" id="wheel-count"></p>
+      <div class="actions">
+        <button class="primary" type="button" id="wheel-spin">Snúa hjólinu</button>
+        <button type="button" id="wheel-remove" disabled>Taka niðurstöðuna úr hjólinu</button>
+      </div>
+    </div>
+    <div class="slemb-wheel" aria-hidden="true">
+      <span class="slemb-wheel-pointer"></span>
+      <div class="slemb-wheel-disc" id="wheel-disc"></div>
+    </div>
+  </div>
+  <div id="wheel-result" class="result" role="status" aria-live="polite">Snúðu hjólinu til að velja.</div>
+</section>
+<section class="mode" data-mode="bingo" hidden aria-labelledby="bingo-title">
+  <h2 id="bingo-title">Bingóstjóri</h2>
+  <p class="muted">Dragðu eina tölu í einu. Taflan sýnir hvað hefur verið kallað.</p>
+  <div class="fields">
+    <label for="bingo-size">Tegund bingós
+      <select id="bingo-size">
+        <option value="75">75 tölur (B–I–N–G–O)</option>
+        <option value="90">90 tölur</option>
+      </select>
+    </label>
+  </div>
+  <div class="actions">
+    <button class="primary" type="button" id="bingo-draw">Draga tölu</button>
+    <button type="button" id="bingo-undo" disabled>Afturkalla síðustu</button>
+    <button type="button" id="bingo-copy" disabled>Afrita síðustu</button>
+    <button type="button" id="bingo-reset" disabled>Nýr leikur</button>
+  </div>
+  <div id="bingo-result" class="result" role="status" aria-live="polite">Tilbúið. 75 tölur eftir.</div>
+  <p id="bingo-copy-status" class="muted" aria-live="polite"></p>
+  <p id="bingo-recent" class="muted"></p>
+  <details open>
+    <summary>Bingótafla</summary>
+    <ul id="bingo-board" class="slemb-bingo-board" aria-label="Bingótafla"></ul>
+  </details>
+</section>
+<section class="mode" data-mode="stokkur" hidden aria-labelledby="deck-title">
+  <h2 id="deck-title">Spilastokkur</h2>
+  <p class="muted">Venjulegur stokkur með 52 spilum, án jókera. Dregin spil fara ekki aftur í stokkinn.</p>
+  <div class="fields">
+    <label for="deck-count">Spil í hverjum drætti
+      <select id="deck-count">
+        <option value="1">1 spil</option>
+        <option value="2">2 spil</option>
+        <option value="3">3 spil</option>
+        <option value="5">5 spil</option>
+        <option value="7">7 spil</option>
+      </select>
+    </label>
+  </div>
+  <div class="actions">
+    <button class="primary" type="button" id="deck-draw">Draga spil</button>
+    <button type="button" id="deck-reset">Stokka aftur</button>
+  </div>
+  <div id="deck-result" class="result" role="status" aria-live="polite">Tilbúið. 52 spil eftir.</div>
+  <ul id="deck-cards" class="slemb-deck-cards" aria-label="Spilin í síðasta drætti"></ul>
+  <details>
+    <summary>Dregin spil <span id="deck-history-count">(0)</span></summary>
+    <ul id="deck-history" class="chips" aria-label="Öll dregin spil"></ul>
+  </details>
+</section>
+
+<section class="mode" data-mode="timi" hidden aria-labelledby="time-title">
+<h2 id="time-title">Dagur og tími</h2><p class="muted">Dragðu dag úr valda tímabilinu. Þú getur líka dregið klukku­tíma innan ákveðinna marka.</p>
+<form id="time-form">
+<div class="fields"><label>Frá og með<input type="date" id="date-from" min="1900-01-01" max="2200-12-31" required></label><label>Til og með<input type="date" id="date-to" min="1900-01-01" max="2200-12-31" required></label></div>
+<label class="check"><input type="checkbox" id="time-on"> Draga líka klukkutíma</label>
+<div class="fields" id="time-window" hidden><label>Fyrsti mögulegi tími<input type="time" id="time-from" value="09:00" disabled></label><label>Síðasti mögulegi tími<input type="time" id="time-to" value="17:00" disabled></label></div>
+<div class="actions"><button class="primary">Draga</button><button type="button" id="time-copy" disabled>Afrita</button></div>
+</form><div id="time-result" class="result" role="status" aria-live="polite">Dagsetningin birtist hér.</div><p id="time-status" class="muted" role="status"></p>
+</section>
+<section class="mode" data-mode="meira" hidden aria-labelledby="extra-title">
+<h2 id="extra-title">Mynt og litir</h2><p class="muted">Taktu erfiðu ákvörðunina eða finndu lit fyrir næsta verkefni.</p>
+<div class="extras-grid"><div class="inset"><h3>Kasta krónu</h3><button class="primary" type="button" id="coin-toss">Kasta</button><div id="coin-result" class="result" role="status" aria-live="polite">Þorskmegin eða skjaldarmerkið?</div></div>
+<div class="inset"><h3>Litapalletta</h3><div class="actions"><button class="primary" type="button" id="palette-new">Nýir litir</button><button type="button" id="palette-copy" disabled>Afrita HEX</button></div><ul id="palette-swatches" class="palette"></ul><p id="palette-status" class="muted" role="status"></p></div></div>
+</section>
+  <noscript><p>Kveiktu á JavaScript til að nota slembiverkfærin.</p></noscript>
+  <footer class="foot">Listar og niðurstöður haldast í þessum flipa. Ekkert er sent frá verkfærunum.</footer>
+</main>
 </body>
 </html>
