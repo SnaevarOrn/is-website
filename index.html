@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ís.is</title>
-  <meta name="description" content="Það er meira undir yfirborðinu. Sjálfstæður íslenskur vefur með litlum tilraunum og verkfærum.">
+  <meta name="description" content="Það er meira undir yfirborðinu. Þróunarvefur með gagnvirku Íslandskorti.">
 
   <!-- Favicons -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -28,7 +28,13 @@
     .home-mark{font-size:clamp(5.75rem,23vw,14rem);line-height:.96;letter-spacing:-.095em;margin:0;padding-inline-end:.09em;font-weight:740}
     .home-mark span{color:var(--ice)}
     .home-line{font-size:clamp(1rem,3vw,1.26rem);color:var(--home-muted);margin:1.5rem 0 2.1rem;line-height:1.5}
-    .home-tools{max-width:36rem;margin-inline:auto;width:100%}
+    .home-map-link{display:inline-grid;grid-template-columns:1fr auto;align-items:center;gap:.8rem;justify-self:center;min-width:12rem;max-width:100%;min-height:62px;border:1px solid var(--ice);border-radius:1rem;padding:.58rem 1rem .58rem 1.15rem;background:var(--ice);color:var(--home-bg);text-align:left;text-decoration:none;box-shadow:0 0 2.25rem color-mix(in srgb,var(--ice) 22%,transparent);line-height:1.2}
+    .home-map-link:hover{color:var(--home-bg);text-decoration:none;filter:brightness(1.1)}
+    .home-map-link strong,.home-map-link small{display:block}
+    .home-map-link strong{font-size:1.14rem;letter-spacing:-.02em}
+    .home-map-link small{margin-top:.2rem;font-size:.76rem;font-weight:650}
+    .home-map-link .home-arrow{font-size:1.24rem}
+    .home-tools{margin-top:.75rem;max-width:36rem;margin-inline:auto;width:100%}
     .home-tools summary{display:inline-flex;align-items:center;gap:.7rem;font-size:.9rem;color:var(--home-text);background:var(--home-fill);border:1px solid var(--home-line);border-radius:999px;cursor:pointer;min-height:44px;padding:.6rem 1.15rem;list-style:none}
     .home-tools summary::-webkit-details-marker{display:none}
     .home-tools summary::after{content:"+";font-size:1.1em;color:var(--ice)}
@@ -87,17 +93,19 @@
     </div>
     <h1 class="home-mark">ís<span>.</span>is</h1>
     <p class="home-line" data-en="There’s more beneath the surface.">Það er meira undir yfirborðinu.</p>
+    <a class="home-map-link" href="/kort/">
+      <span><strong data-en="Iceland">Ísland</strong><small data-en="Interactive map">Gagnvirkt kort</small></span>
+      <span class="home-arrow" aria-hidden="true">→</span>
+    </a>
     <details class="home-tools">
-      <summary data-en="Explore the experiments">Skoða tilraunir</summary>
+      <summary data-en="More">Meira</summary>
       <ul class="home-links">
         <li><a href="/dagatal/" data-en="Calendar">Dagatal</a></li>
         <li><a href="/frettir/" data-en="News">Fréttir</a></li>
-        <li><a href="/kort/" data-en="Maps">Kort</a></li>
+        <li><a href="/ig/" aria-label="IG: Instagram samanburður" data-en-label="IG: Instagram comparison">IG</a></li>
         <li><a href="/WOD/" data-en="Timer">Tími</a></li>
-        <li><a href="/spil/" data-en="Glaciers">Jöklar</a></li>
         <li><a href="/solkerfi/" data-en="Solar system">Sólkerfi</a></li>
         <li><a href="/aldur/" data-en="Age">Aldur</a></li>
-        <li><a href="/borg/" data-en="Towns">Bæir</a></li>
         <li><a href="/gdelt/">GDELT</a></li>
         <li><a href="/whoami/" data-en="Web Mirror">Vefspegill</a></li>
         <li><a href="/slemb/" data-en="Random sample">Slembiúrtak</a></li>
@@ -194,7 +202,7 @@
 
       <div class="settings-body">
         <div class="toggle-row about-block" style="display:block">
-          <p data-en="ís.is is an independent website for small experiments and useful tools. It started in 2025.">ís.is er sjálfstæður vefur fyrir litlar tilraunir og gagnleg verkfæri. Hann varð til árið 2025.</p>
+          <p data-en="A site in development.">Þróunarvefur.</p>
         </div>
       </div>
     </div>
