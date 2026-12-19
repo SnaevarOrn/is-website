@@ -6,7 +6,7 @@ const buoys = q('buoys'), refresh = q('refresh'), status = q('status'), hStatus=
 const chart = q('chart'), series = q('series'), readings=q('readings');
 const ns = 'http://www.w3.org/2000/svg';
 const originalId = new URL(location.href).searchParams.get('id');
-let stations=[], historyController, historyData=null, listAt=null;
+let stations=[], historyController, historyData=null, listAt=null, snapshot=null;
 const dateText = x => asDate.format(new Date(x));
 const unit = (v,u) => Number.isFinite(v) ? asNum.format(v)+' '+u : '—';
 const setStatus = (el,text,warn=false) => {el.textContent=text;el.classList.toggle('warn',warn);};
@@ -56,6 +56,13 @@ async function getData(path,signal=AbortSignal.timeout(10000)){
   if(!res.ok) throw new Error('Sjólag unavailable');
   return res.json();
 }
+async function savedData(signal=AbortSignal.timeout(5000)){
+  if(snapshot)return snapshot;
+  const data=await getData('/kort/sjor/snapshot-v1.json',signal);
+  if(!data.snapshot||!data.buoys?.length)throw Error('no snapshot');
+  return snapshot=data;
+}
+let showingSnapshot=false;
 async function showStation(){
   const s=stations.find(x=>String(x.id)===buoys.value);
   if(!s)return;
@@ -71,7 +78,8 @@ async function showStation(){
   const stale=s.date && Date.now()-Date.parse(s.date)>2*3600000;
   if(stale) msg='Athugið: síðasta mæling er eldri en tvær klukkustundir.';
   if(s.height===null||!s.date)msg='Nýjasta ölduhæð liggur ekki fyrir frá þessu dufli.';
-  setStatus(status,msg,stale||s.height===null||!s.date);
+  if(showingSnapshot)msg='Vistað afrit frá '+dateText(listAt)+' UTC. Þetta eru ekki lifandi mælingar.';
+  setStatus(status,msg,showingSnapshot||stale||s.height===null||!s.date);
   chart.setAttribute("hidden","");series.hidden=true;
   historyData=null;
   if(historyController)historyController.abort();
@@ -80,11 +88,19 @@ async function showStation(){
   setStatus(hStatus,'Sæki mælingar síðasta sólarhrings…');
   q('fetched').textContent=listAt?'Yfirlit sótt '+dateText(listAt)+' UTC.':'';
   try{
-    const data=await getData('/api/sjolag?id='+s.id,AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]));
+    let data, saved=false;
+    try{
+      if(showingSnapshot)throw Error('snapshot mode');
+      data=await getData('/api/sjolag?id='+s.id,AbortSignal.any([controller.signal,AbortSignal.timeout(13500)]));
+    }catch{
+      if(controller.signal.aborted)return;
+      const cached=await savedData(AbortSignal.any([controller.signal,AbortSignal.timeout(5000)]));
+      data=cached.history?.[s.id];saved=true;
+    }
     if (controller!==historyController||controller.signal.aborted)return;
     if(!Array.isArray(data.points))throw new Error('invalid records');
     q('fetched').textContent='Yfirlit sótt '+dateText(listAt)+' UTC; tímaraðir '+dateText(data.fetchedAt)+' UTC.';
-    if(!data.points.length){setStatus(hStatus,'Engar öldumælingar fundust síðasta sólarhring.');return;}
+    if(!data.points.length){setStatus(hStatus,saved?'Engin tímaröð í vistaða afritinu.':'Engar öldumælingar fundust síðasta sólarhring.',saved);return;}
     historyData=data;
     showChart(data);
     readings.replaceChildren();
@@ -93,7 +109,7 @@ async function showStation(){
       t.textContent=dateText(point.date);v.textContent=unit(point.height,'m');
     }
     series.hidden=false;
-    setStatus(hStatus,asNum.format(data.points.length)+' mælingar · '+dateText(data.start)+' til '+dateText(data.end)+' UTC');
+    setStatus(hStatus,(saved?'Vistað afrit · ':'')+asNum.format(data.points.length)+' mælingar · '+dateText(data.start)+' til '+dateText(data.end)+' UTC',saved);
   }catch{
     if (!controller.signal.aborted && controller===historyController) setStatus(hStatus,'Ekki tókst að sækja mælingar síðasta sólarhrings. Prófaðu „Uppfæra“.',true);
   }
@@ -104,7 +120,10 @@ async function load(){
   buoys.disabled=true;
   setStatus(status,'Sæki nýjustu mælingar…');
   try{
-    const result=await getData('/api/sjolag');
+    let result;
+    try { result=await getData('/api/sjolag',AbortSignal.timeout(13500)); }
+    catch { result=await savedData(); }
+    showingSnapshot=result.snapshot===true;
     if(!result.buoys?.length)throw new Error('no data');
     stations=result.buoys;
     listAt=result.fetchedAt;
