@@ -118,10 +118,10 @@
       const content=document.createElement("div"), h=document.createElement("strong"), text=document.createElement("div");
       h.className="kort-popup-title";
       text.className="kort-popup-sub";
-      date.className="kort-popup-meta";
       h.textContent=key==="roads"?(p.name||"Vegakafli"):(p.callsign||"Óauðkennt flug");
       text.textContent=key==="roads"?p.condition+(p.notice?" · "+p.notice:""):[Number.isFinite(p.alt_m)?(p.alt_m/1000).toLocaleString("is-IS")+" km":null,Number.isFinite(p.velocity_ms)?Math.round(p.velocity_ms*3.6)+" km/klst.":null].filter(Boolean).join(" · ");
       const date=document.createElement("small");
+      date.className="kort-popup-meta";
       date.textContent=timeText(p.reportedAt);
       content.append(h,text,date);
       new maplibregl.Popup().setLngLat(ev.lngLat).setDOMContent(content).addTo(map);
