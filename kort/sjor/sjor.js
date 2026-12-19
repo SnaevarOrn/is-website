@@ -18,7 +18,7 @@ const add = (svg,type,attrs,txt='') => {
 };
 function showChart(data){
   const {points,start,end}=data;
-  chart.hidden=false;
+  chart.removeAttribute("hidden");
   const W=Math.max(212,chart.clientWidth), H=210, x0=36, x1=W-12, y0=14,y1=177;
   chart.setAttribute('viewBox','0 0 '+W+' '+H);
   chart.replaceChildren();
@@ -72,7 +72,7 @@ async function showStation(){
   if(stale) msg='Athugið: síðasta mæling er eldri en tvær klukkustundir.';
   if(s.height===null||!s.date)msg='Nýjasta ölduhæð liggur ekki fyrir frá þessu dufli.';
   setStatus(status,msg,stale||s.height===null||!s.date);
-  chart.hidden=series.hidden=true;
+  chart.setAttribute("hidden","");series.hidden=true;
   historyData=null;
   if(historyController)historyController.abort();
   const controller=new AbortController();
