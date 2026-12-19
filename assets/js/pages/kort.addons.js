@@ -16,6 +16,8 @@
         ["LOKAD","OFAERT_VEDUR","OFAERT_ANNAD"],"#d62e4c",["HALKA","HALKUBLETTIR"],"#186ece",["SNJOTHEKJA","THAEFINGUR"],"#7055b9","GREIDFAERT","#219876","#878f99"]}}
   };
   const states={flights:{},roads:{}};
+  const demoFlight=/^kort-flugvelar\.is-website-1za\.pages\.dev$/.test(location.hostname)
+    && new URLSearchParams(location.search).get("flug")==="synidaemi";
   const normalize=k=>k==="roadcond"?"roads":k;
   const url = key => {
     if(key==="flights")return "/api/flights";
@@ -67,6 +69,15 @@
     st.zoomedOut=false;
     try{ensure(key);}catch{return;}
     flag(key,true);
+    if(key==="flights"&&demoFlight){
+      if(!st.last){
+        st.last=Date.now();
+        st.data={type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[-22.46,64.12]},properties:{callsign:"ICE101",heading_deg:299,alt_m:4200,velocity_ms:153,demo:true}}]};
+        window.kortAircraft?.receive(st.data);
+        status(key,"Sýnidæmi, ekki lifandi flug.");
+      }
+      return;
+    }
     const endpoint=url(key);
     if(reason!=="timer"&&st.url===endpoint&&(st.request||Date.now()-(st.last||0)<d.period))return;
     if(st.request&&st.url===endpoint)return;
@@ -107,7 +118,7 @@
     }else{
       st.request?.abort();st.request=null;st.last=0;st.data=null;st.zoomedOut=false;st.status?.remove();erase(key);
     }
-    persist();return st.on;
+    if(!demoFlight)persist();return st.on;
   }
   const both=reason=>Object.keys(defs).forEach(k=>refresh(k,reason));
   map.on("moveend",()=>both("move"));
@@ -130,6 +141,7 @@
       new maplibregl.Popup().setLngLat(ev.lngLat).setDOMContent(content).addTo(map);
     });
   }
-  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))saved.forEach(k=>{if(k==="roads"||k==="flights")toggle(k,true);});}catch{}
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(!demoFlight&&Array.isArray(saved))saved.forEach(k=>{if(k==="roads"||k==="flights")toggle(k,true);});}catch{}
+  if(demoFlight){map.jumpTo({center:[-22.46,64.12],zoom:8});toggle("flights",true);window.kortNotify("Sýnidæmi: ekki lifandi flug.",{duration:6500});}
   window.kortAddonsLive={toggle,set:(k,on)=>toggle(k,!!on),isOn:k=>!!states[normalize(k)]?.on,refresh:()=>both("style"),list:()=>["flights","roadcond"]};
 })();

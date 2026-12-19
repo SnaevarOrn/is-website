@@ -87,7 +87,8 @@
    const name = a=>typeof a.name==="string"&&a.name.trim()?a.name:a.code;
    item.detail.append(div("kort-popup-sub",name(route.origin)+" → "+name(route.destination)));
    const note=document.createElement("small");
-   note.textContent="Áætluð leið út frá kallmerki. Punktalínurnar sýna ekki flugslóð.";
+   const category={inbound:"Til Íslands",outbound:"Frá Íslandi",overflight:"Yfirflug",domestic:"Innanlands"}[typeOf(route)];
+   note.textContent=category+" · Áætluð leið út frá kallmerki. Punktalínurnar sýna ekki flugslóð.";
    item.detail.append(note);
    const source=document.createElement("a");source.href="https://github.com/vradarserver/standing-data";source.textContent="Heimild: Virtual Radar Server · CC0";source.className="kort-popup-meta";source.target="_blank";source.rel="noopener";
    item.detail.append(source);
@@ -109,7 +110,7 @@
    if(Number.isFinite(props.velocity_ms))values.push(Math.round(props.velocity_ms*3.6)+" km/klst.");
    if(Number.isFinite(props.heading_deg))values.push(props.heading_deg+"° flugstefna");
    const stamp=Date.parse(props.reportedAt||"");
-   stats.replaceChildren(div("kort-popup-sub",values.join(" · ")),div("kort-popup-meta",Number.isFinite(stamp)?"Mæld staða "+time.format(stamp)+" UTC":""));
+   stats.replaceChildren(div("kort-popup-sub",values.join(" · ")),div("kort-popup-meta",props.demo===true?"Sýnidæmi · ekki lifandi":Number.isFinite(stamp)?"Mæld staða "+time.format(stamp)+" UTC":""));
   }
   body.append(title,code,stats,detail);updateStats(p);
   const popup=new maplibregl.Popup({focusAfterOpen:false,maxWidth:"305px"}).setLngLat(ev.lngLat).setDOMContent(body);

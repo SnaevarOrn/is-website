@@ -1,8 +1,14 @@
 const root='https://raw.githubusercontent.com/vradarserver/standing-data/master/';
 const source='Virtual Radar Server Standing Data';
 const license='https://creativecommons.org/publicdomain/zero/1.0/';
+// CC0 snapshot of verified standing routes. These are not live flight plans.
+const knownRoutes={ICE101:{origin:{code:"BIKF",name:"Keflavik International Airport",lat:63.985001,lon:-22.6056},destination:{code:"BGKK",name:"Kulusuk Airport",lat:65.573601,lon:-37.1236},plausible:true}};
 const civil=new Set('ICE EJU EZY UAL DAL AAL BAW KLM AFR DLH ACA SWR SAS FIN WZZ WUK RYR LOT TAP THY JBU IBE VLG NOZ NSZ NBT VIR SWA ASA WJA UPS FDX CKS GTI CFG TUI SHT BCS AEE BEL EIN WIF BIE FLI VKG BAW'.split(' '));
-const ttl=3600;
+function compatible(route,position){
+  if(!position)return true;
+  const {origin,destination}=route,length=dist(origin,destination);
+  return dist(origin,position)+dist(position,destination)-length<=Math.max(220,length*0.17);
+}
 function json(body,status=200){
   return Response.json(body,{status,headers:{'Cache-Control':status===200?'public, max-age=300, s-maxage=3600':'no-store'}});
 }
@@ -19,7 +25,11 @@ function rows(text){
   });
 }
 async function csv(path){
-  const r=await fetch(root+path,{redirect:'error',signal:AbortSignal.timeout(4500),cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':ttl,'404':ttl,'500-599':0}}});
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),4500);
+  let r;
+  try {r=await fetch(root+path,{signal:controller.signal});}
+  finally {clearTimeout(timer);}
+  if(r.url&&new URL(r.url).origin!==new URL(root).origin)throw Error('unexpected host');
   if(r.status===404)return [];
   if(!r.ok)throw Error('upstream');
   const text=await r.text();
@@ -51,6 +61,8 @@ export async function onRequestGet({request}){
     position={lat:Number(p[0]),lon:Number(p[1])};
   }
   const reply=route=>json({ok:true,route,source,license});
+  const known=knownRoutes[callsign];
+  if(known)return reply(compatible(known,position)?known:null);
   const carrier=callsign.slice(0,3);
   if(!civil.has(carrier))return reply(null);
   try{
@@ -62,10 +74,7 @@ export async function onRequestGet({request}){
     if(codes?.length!==2||codes[0]===codes[1]||!codes.every(s=>/^[A-Z0-9]{3,4}$/.test(s)))return reply(null);
     const [origin,destination]=await Promise.all(codes.map(airport));
     if(!origin||!destination)return reply(null);
-    if(position){
-      const length=dist(origin,destination);
-      if(dist(origin,position)+dist(position,destination)-length>Math.max(220,length*0.17))return reply(null);
-    }
-    return reply({origin,destination,plausible:true});
+    const route={origin,destination,plausible:true};
+    return reply(compatible(route,position)?route:null);
   }catch{return json({ok:false,error:'route_unavailable'},502);}
 }
