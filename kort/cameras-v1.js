@@ -18,16 +18,27 @@ m.on("click",LAYER,e=>{
  popup?.remove();
  const host=document.createElement("div");host.className="mx-camera-popup";
  const h=document.createElement("b");h.textContent=s.name;host.append(h);
- const select=document.createElement("select");select.setAttribute("aria-label","Veldu sjónarhorn");
  const img=document.createElement("img");
  const note=document.createElement("p");
  const source=document.createElement("a");source.href="https://umferdin.is/";source.textContent="Vegagerðin · Umferðin";source.target="_blank";source.rel="noopener";
- for(const [i,v] of s.photos.entries()){const o=document.createElement("option");o.value=i;o.textContent=v.label;select.append(o);}
- function show(){const v=s.photos[+select.value];if(!v)return;note.hidden=true;img.hidden=false;img.alt=v.label;img.src=v.url;}
+ const caption=document.createElement("span");caption.className="mx-camera-caption";caption.setAttribute("aria-live","polite");
+ const actions=document.createElement("div");actions.className="mx-camera-angles";
+ const prev=document.createElement("button"), next=document.createElement("button");
+ for(const [button,label,symbol] of [[prev,"Fyrra sjónarhorn","‹"],[next,"Næsta sjónarhorn","›"]]){
+   button.type="button";button.setAttribute("aria-label",label);button.textContent=symbol;
+ }
+ let index=0;
+ function show(){
+   const v=s.photos[index];if(!v)return;
+   note.hidden=true;img.hidden=false;img.alt=v.label;img.src=v.url;
+   caption.textContent=s.photos.length>1?(index+1)+"/"+s.photos.length+" · "+v.label:v.label;
+ }
  img.addEventListener("error",()=>{img.hidden=true;note.textContent="Myndin fékkst ekki. Skoðaðu stöðina á Umferðinni.";note.hidden=false;});
- select.addEventListener("change",show);
- host.append(select,img,note,source);show();
- popup=new maplibregl.Popup({closeButton:true,maxWidth:"300px"}).setLngLat(f.geometry.coordinates).setDOMContent(host).addTo(m);
+ prev.addEventListener("click",()=>{index=(index+s.photos.length-1)%s.photos.length;show();});
+ next.addEventListener("click",()=>{index=(index+1)%s.photos.length;show();});
+ if(s.photos.length>1)actions.append(prev,caption,next);else actions.append(caption);
+ host.append(img,actions,note,source);show();
+ popup=new maplibregl.Popup({closeButton:true,focusAfterOpen:false,maxWidth:"300px"}).setLngLat(f.geometry.coordinates).setDOMContent(host).addTo(m);
 });
 btn.addEventListener("click",async()=>{
  if(busy)return;

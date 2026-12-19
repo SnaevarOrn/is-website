@@ -1,90 +1,29 @@
-// /functions/api/flights.js
-// Flights proxy (OpenSky) -> GeoJSON points for MapLibre
-// GET /api/flights?bbox=west,south,east,north
-//
-// NOTE: OpenSky has rate limits. Cache a few seconds to be nice.
-
-"use strict";
-
-const OPENSKY_URL = "https://opensky-network.org/api/states/all";
-const CACHE_TTL_S = 10;
-
-export async function onRequestGet({ request }) {
-  const url = new URL(request.url);
-  const bbox = (url.searchParams.get("bbox") || "").trim();
-
-  const qp = new URLSearchParams();
-  if (bbox) {
-    const parts = bbox.split(",").map(Number);
-    if (parts.length === 4 && parts.every(Number.isFinite)) {
-      const [west, south, east, north] = parts;
-      qp.set("lamin", String(south));
-      qp.set("lomin", String(west));
-      qp.set("lamax", String(north));
-      qp.set("lomax", String(east));
+const feed='https://api.adsb.lol/v2/lat/65/lon/-19/dist/250';
+const ttl=240;
+const license='https://opendatacommons.org/licenses/odbl/1-0/';
+const unit=(n,m)=>typeof n==='number'&&Number.isFinite(n)?Math.round(n*m):null;
+function reply(body,status=200){return Response.json(body,{status,headers:{'Cache-Control':status===200?'public, max-age=120, s-maxage=240':'no-store'}});}
+export async function onRequestGet(){
+  try{
+    const res=await fetch(feed,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000),cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':ttl,'400-599':0}}});
+    if(!res.ok)return reply({ok:false,error:res.status===429?'provider_rate_limited':'aircraft_feed_unavailable'},502);
+    const data=await res.json();
+    if(!Array.isArray(data?.ac)&&!(data?.ac===null&&data?.total===0))return reply({ok:false,error:'bad_payload'},502);
+    const timestamp=Number.isFinite(data.now)?(data.now<1e11?data.now*1000:data.now):Date.parse(res.headers.get('date'));
+    const observedAt=timestamp>0&&timestamp<8.64e15?new Date(timestamp).toISOString():null;
+    const age=Date.now()-timestamp;
+    const stale=!observedAt||age>10*60000;
+    const features=[];
+    for(const p of stale?[]:data.ac||[]){
+      if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)continue;
+      if(!Number.isFinite(p.seen_pos)||p.seen_pos>60)continue;
+      if(p.alt_baro==='ground')continue;
+      features.push({type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]},properties:{
+        callsign:typeof p.flight==='string'?p.flight.trim():'',
+        heading_deg:unit(p.track,1),velocity_ms:unit(p.gs,0.514444),alt_m:unit(p.alt_geom??p.alt_baro,0.3048),
+        reportedAt:new Date(timestamp-p.seen_pos*1000).toISOString()
+      }});
     }
-  }
-
-  const fetchUrl = OPENSKY_URL + (qp.toString() ? "?" + qp.toString() : "");
-
-  let res;
-  try {
-    res = await fetch(fetchUrl, {
-      headers: { "accept": "application/json" },
-      cf: { cacheTtl: CACHE_TTL_S, cacheEverything: true }
-    });
-  } catch {
-    return json({ ok: false, error: "fetch_failed" }, 502);
-  }
-
-  if (!res.ok) return json({ ok: false, error: "upstream_" + res.status }, 502);
-
-  let data;
-  try {
-    data = await res.json();
-  } catch {
-    return json({ ok: false, error: "bad_json" }, 502);
-  }
-
-  const states = Array.isArray(data && data.states) ? data.states : [];
-  const features = [];
-
-  // OpenSky "states" array layout (common):
-  // [0] icao24, [1] callsign, [2] origin_country, [5] lon, [6] lat,
-  // [7] baro_altitude, [8] on_ground, [9] velocity, [10] true_track, [13] geo_altitude
-  for (const s of states) {
-    const lon = Number(s && s[5]);
-    const lat = Number(s && s[6]);
-    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-
-    features.push({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [lon, lat] },
-      properties: {
-        icao24: (s[0] || "").trim(),
-        callsign: (s[1] || "").trim(),
-        country: (s[2] || "").trim(),
-        on_ground: !!s[8],
-        velocity_ms: (typeof s[9] === "number") ? s[9] : null,
-        heading_deg: (typeof s[10] === "number") ? s[10] : null,
-        alt_m: (typeof s[13] === "number") ? s[13] : ((typeof s[7] === "number") ? s[7] : null)
-      }
-    });
-  }
-
-  return json(
-    { ok: true, source: "opensky", geojson: { type: "FeatureCollection", features } },
-    200,
-    { "Cache-Control": `public, max-age=${CACHE_TTL_S}` }
-  );
-}
-
-function json(body, status = 200, headers = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...headers
-    }
-  });
+    return reply({ok:true,source:'adsb.lol contributors',license,observedAt,stale,geojson:{type:'FeatureCollection',features}});
+  }catch{return reply({ok:false,error:'aircraft_feed_unavailable'},502);}
 }

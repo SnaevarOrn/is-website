@@ -1,78 +1,42 @@
-// /functions/api/roads.js
-// Roads proxy -> returns GeoJSON for MapLibre
-// Plug in Vegagerðin ArcGIS FeatureServer layer URL (query -> GeoJSON).
-//
-// Example FEATURE_URL pattern (ArcGIS FeatureServer layer):
-// https://vegasja.vegagerdin.is/arcgis/rest/services/<folder>/<service>/FeatureServer/<layerId>
-
-"use strict";
-
-const FEATURE_URL = "PUT_ARCGIS_FEATURESERVER_LAYER_URL_HERE"; // <-- set this
-const CACHE_TTL_S = 60;
-
-export async function onRequestGet({ request }) {
-  const url = new URL(request.url);
-
-  // Optional bbox from client for smaller payload
-  // bbox=west,south,east,north (lng,lat)
-  const bbox = (url.searchParams.get("bbox") || "").trim();
-
-  // ArcGIS query -> GeoJSON
-  const qp = new URLSearchParams({
-    where: "1=1",
-    outFields: "*",
-    returnGeometry: "true",
-    f: "geojson"
-  });
-
-  // If bbox provided, use geometry filter (envelope)
-  if (bbox) {
-    const parts = bbox.split(",").map(Number);
-    if (parts.length === 4 && parts.every(Number.isFinite)) {
-      const [west, south, east, north] = parts;
-      qp.set("geometryType", "esriGeometryEnvelope");
-      qp.set("geometry", `${west},${south},${east},${north}`);
-      qp.set("inSR", "4326");
-      qp.set("spatialRel", "esriSpatialRelIntersects");
-      qp.set("outSR", "4326");
-    }
-  }
-
-  const fetchUrl = FEATURE_URL.replace(/\/+$/, "") + "/query?" + qp.toString();
-
-  let res;
-  try {
-    res = await fetch(fetchUrl, {
-      headers: { "accept": "application/json" },
-      cf: { cacheTtl: CACHE_TTL_S, cacheEverything: true }
-    });
-  } catch {
-    return json({ ok: false, error: "fetch_failed" }, 502);
-  }
-
-  if (!res.ok) return json({ ok: false, error: "upstream_" + res.status }, 502);
-
-  let geo;
-  try {
-    geo = await res.json();
-  } catch {
-    return json({ ok: false, error: "bad_json" }, 502);
-  }
-
-  // Pass-through GeoJSON (FeatureCollection)
-  return json(
-    { ok: true, source: "vegagerdin-arcgis", geojson: geo },
-    200,
-    { "Cache-Control": `public, max-age=${CACHE_TTL_S}` }
-  );
+const IRCA='https://gagnaveita.vegagerdin.is';
+const license='https://creativecommons.org/licenses/by/4.0/';
+const ttl=90;
+function reply(data,status=200){return Response.json(data,{status,headers:{'Cache-Control':status===200?'public, max-age=60, s-maxage=90':'no-store'}});}
+async function upstream(url,ttl){
+  const res=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error',cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':ttl,'400-599':0}}});
+  if(!res.ok)throw new Error('upstream '+res.status);
+  return res.json();
 }
-
-function json(body, status = 200, headers = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...headers
+export async function onRequestGet({request}){
+  const raw=new URL(request.url).searchParams.get('bbox');
+  const arr=raw?.split(',').map(x=>x.trim() ? Number(x) : NaN);
+  if(raw && (arr.length!==4||!arr.every(Number.isFinite)||arr[0]>=arr[2]||arr[1]>=arr[3]))return reply({ok:false,error:'bad_bbox'},400);
+  const [w,s,e,n]=arr||[-26,62,-11,68];
+  const box=[Math.max(-26,Math.floor(w)),Math.max(62,Math.floor(s)),Math.min(-11,Math.ceil(e)),Math.min(68,Math.ceil(n))];
+  const result={ok:true,source:'Vegagerðin',license,geojson:{type:'FeatureCollection',features:[]}};
+  if(box[0]>=box[2]||box[1]>=box[3])return reply(result);
+  const q=new URLSearchParams({service:'WFS',version:'1.0.0',request:'GetFeature',typeName:'gis:faerdferlar2017_1',outputFormat:'application/json',srsName:'EPSG:4326',propertyName:'SHAPE,IDBUTUR',bbox:box.join(',')+',EPSG:4326'});
+  try{
+    const [lines,readings]=await Promise.all([upstream(IRCA+'/geoserver/gis/ows?'+q,10800),upstream(IRCA+'/api/faerd2017_1',ttl)]);
+    if(lines?.type!=='FeatureCollection'||!Array.isArray(lines.features)||!Array.isArray(readings)||!readings.length)throw new Error('bad payload');
+    const byId=new Map(readings.filter(x=>Number.isFinite(x?.IdButur)).map(x=>[x.IdButur,x]));
+    result.fetchedAt=new Date().toISOString();
+    const latest=readings.map(x=>x.DagsKeyrtUt).filter(x=>typeof x==='string'&&Number.isFinite(Date.parse(x))).sort().at(-1);
+    result.observedAt=latest||null;
+    result.stale=!latest||Date.now()-Date.parse(latest)>2*3600000;
+    if(!result.stale){
+      for(const row of lines.features){
+        const match=byId.get(row.properties?.IDBUTUR);
+        if(!match||!['LineString','MultiLineString'].includes(row.geometry?.type))continue;
+        result.geojson.features.push({type:'Feature',geometry:row.geometry,properties:{
+          name:match.FulltNafnButs||match.StuttNafnButs||'',
+          condition:match.AstandLysing||'Engin lýsing',
+          code:match.AstandYfirbord||'OTHEKKT',
+          reportedAt:match.DagsSkrad||null,
+          notice:match.FrkvLysing||match.AsthungiLysing||null
+        }});
+      }
     }
-  });
+    return reply(result);
+  }catch{return reply({ok:false,error:'vegagerdin_unavailable'},502);}
 }

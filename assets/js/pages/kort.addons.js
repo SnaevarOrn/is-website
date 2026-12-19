@@ -1,374 +1,130 @@
-// assets/js/pages/kort.addons.js
-// Add-ons: flights + roads (toggle + refresh + persists + survives style changes)
-//
-// Requirements:
-// - window.kortMap exists
-// - Optional: kort.styles.js calls window.kortAddons.refresh() after style swap (but we also self-heal)
-
 "use strict";
 
 (() => {
   const map = window.kortMap;
   if (!map) return;
 
-  const STORAGE_KEY = "kort_addons_on_v1";
-
-  // Tweakable knobs
-  const CFG = {
-    // Refresh happens on moveend/idle (not during drag)
-    refreshOnMoveEnd: true,
-    // If bbox changes less than this, skip refresh (degrees)
-    minBboxDelta: 0.01,
-    // Prevent spam if styledata fires a lot
-    styleRebuildDebounceMs: 250
+  const storageKey="kort_addons_on_v1", empty=()=>({type:"FeatureCollection",features:[]});
+  const time = new Intl.DateTimeFormat("is-IS",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const defs={
+    flights:{label:"Flugvélar",id:"addon-flights",min:4.5,period:240000,
+      src:"https://www.adsb.lol/docs/open-data/api",credit:"adsb.lol contributors",license:"ODbL 1.0",licenseUrl:"https://opendatacommons.org/licenses/odbl/1-0/",
+      paint:{"circle-radius":6,"circle-color":"#118aab","circle-stroke-width":2,"circle-stroke-color":"#fff"}},
+    roads:{label:"Færð á vegum",id:"addon-roads",min:7,period:120000,
+      src:"https://www.vegagerdin.is/vegagerdin/gagnasafn/faerd-gagnasnid",credit:"Vegagerðin · Færð",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",
+      paint:{"line-width":3,"line-opacity":0.95,"line-color":["match",["get","code"],
+        ["LOKAD","OFAERT_VEDUR","OFAERT_ANNAD"],"#d62e4c",["HALKA","HALKUBLETTIR"],"#186ece",["SNJOTHEKJA","THAEFINGUR"],"#7055b9","GREIDFAERT","#219876","#878f99"]}}
   };
-
-  // Addons config
-  const ADDONS = {
-    flights: {
-      label: "Flugvélar",
-      sourceId: "addon-flights",
-      layerId: "addon-flights-layer",
-      minZoom: 6.5,
-      intervalMs: 8000,
-      url: () => "/api/flights?bbox=" + encodeURIComponent(currentBboxStr()),
-      source: () => ({ type: "geojson", data: emptyFC() }),
-      layer: () => ({
-        id: "addon-flights-layer",
-        type: "circle",
-        source: "addon-flights",
-        paint: {
-          "circle-radius": 4,
-          "circle-opacity": 0.85,
-          "circle-color": "#111",
-          "circle-stroke-width": 1,
-          "circle-stroke-color": "#fff"
-        }
-      })
-    },
-
-    roads: {
-      label: "Færð á vegum",
-      sourceId: "addon-roads",
-      layerId: "addon-roads-layer",
-      minZoom: 7.0,
-      intervalMs: 30000,
-      url: () => "/api/roads?bbox=" + encodeURIComponent(currentBboxStr()),
-      source: () => ({ type: "geojson", data: emptyFC() }),
-      layer: () => ({
-        id: "addon-roads-layer",
-        type: "line",
-        source: "addon-roads",
-        paint: {
-          "line-width": 3,
-          "line-opacity": 0.85,
-          "line-color": "#ff3b3b",
-          "line-dasharray": [1.5, 1.5]
-        }
-      }),
-      // Try to keep roads above base tiles but below popups/labels if any
-      beforeLayerCandidates: [
-        "maplibre-gl-draw-line",
-        "place-label",
-        "poi-label"
-      ]
-    },
+  const states={flights:{},roads:{}};
+  const normalize=k=>k==="roadcond"?"roads":k;
+  const url = key => {
+    if(key==="flights")return "/api/flights";
+    const b=map.getBounds();
+    return "/api/roads?bbox="+[Math.floor(b.getWest()),Math.floor(b.getSouth()),Math.ceil(b.getEast()),Math.ceil(b.getNorth())].join(",");
   };
-
-  const state = {
-    on: { flights: false, roads: false },
-    timers: { flights: null, roads: null },
-    inflight: { flights: null, roads: null },      // AbortController
-    last: { flights: null, roads: null },          // {bbox:[w,s,e,n], zoom}
-    styleHealTimer: null
-  };
-
-  function emptyFC() {
-    return { type: "FeatureCollection", features: [] };
+  function timeText(value){
+    const n=Date.parse(value);
+    return Number.isFinite(n)?time.format(n)+" UTC":"";
   }
-
-  function safeKey(k) {
-    return ADDONS[k] ? k : null;
-  }
-
-  function currentBboxArr() {
-    const b = map.getBounds();
-    // west,south,east,north
-    return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  }
-
-  function currentBboxStr() {
-    return currentBboxArr().join(",");
-  }
-
-  function bboxDelta(a, b) {
-    if (!a || !b) return Infinity;
-    let d = 0;
-    for (let i = 0; i < 4; i++) d = Math.max(d, Math.abs(a[i] - b[i]));
-    return d;
-  }
-
-  function loadOn() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(arr)) return [];
-      // filter to known keys
-      return arr.filter((k) => !!ADDONS[k]);
-    } catch {
-      return [];
+  function status(key,message, fetchedAt){
+    const d=defs[key], st=states[key], button=document.querySelector('[data-addon="'+(key==="roads"?"roadcond":key)+'"]');
+    if(!button)return;
+    let el=st.status;
+    if(!el||!el.isConnected){
+      el=document.createElement("p");el.setAttribute("role","status");
+      el.style.cssText="margin:0;padding:4px 0 9px;font-size:.8rem;grid-column:1/-1";
+      button.insertAdjacentElement("afterend",el);st.status=el;
     }
+    el.replaceChildren(document.createTextNode(d.label+": "+message+" "));
+    for(const [href,caption] of [[d.src,d.credit],[d.licenseUrl,d.license]]){
+      const a=document.createElement("a");a.href=href;a.textContent=caption;el.append(a,document.createTextNode(" · "));
+    }
+    el.append(document.createTextNode(fetchedAt?"Sótt "+timeText(fetchedAt)+".":(key==="roads"?"Sjá umferdin.is fyrir opinberar upplýsingar.":"Ófullkomin flugumferð; aðeins til upplýsingar.")));
   }
-
-  function saveOn() {
-    try {
-      const arr = Object.keys(state.on).filter((k) => state.on[k]);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-    } catch {}
+  function ensure(key){
+    const d=defs[key], st=states[key];
+    if(!map.getSource(d.id))map.addSource(d.id,{type:"geojson",data:st.data||empty(),attribution:d.credit+" · "+d.license});
+    if(!map.getLayer(d.id+"-layer"))map.addLayer({id:d.id+"-layer",type:key==="roads"?"line":"circle",source:d.id,paint:d.paint});
   }
-
-  async function fetchGeo(url, controller) {
-    const res = await fetch(url, {
-      headers: { accept: "application/json" },
-      cache: "no-store",
-      signal: controller.signal
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const j = await res.json();
-    if (!j || j.ok !== true || !j.geojson) throw new Error("bad payload");
-    return j.geojson;
+  function flag(key,show){
+    try{if(map.getLayer(defs[key].id+"-layer"))map.setLayoutProperty(defs[key].id+"-layer","visibility",show?"visible":"none");}catch{}
   }
-
-  function findBeforeLayerId(cfg) {
-    const list = cfg.beforeLayerCandidates;
-    if (!list || !list.length) return null;
-    const layers = map.getStyle && map.getStyle() ? map.getStyle().layers : null;
-    if (!layers) return null;
-
-    // If candidate exists in current style, we insert before it.
-    for (let i = 0; i < list.length; i++) {
-      const id = list[i];
-      for (let j = 0; j < layers.length; j++) {
-        if (layers[j].id === id) return id;
+  function erase(key){
+    const id=defs[key].id;
+    try{if(map.getLayer(id+"-layer"))map.removeLayer(id+"-layer");if(map.getSource(id))map.removeSource(id);}catch{}
+  }
+  async function refresh(key,reason){
+    const d=defs[key], st=states[key];
+    if(!st.on)return;
+    if(map.getZoom()<d.min){
+      flag(key,false);
+      if(!st.zoomedOut)status(key,"Stækkaðu kortið til að sjá lagið.");
+      st.zoomedOut=true;
+      return;
+    }
+    st.zoomedOut=false;
+    try{ensure(key);}catch{return;}
+    flag(key,true);
+    const endpoint=url(key);
+    if(reason!=="timer"&&st.url===endpoint&&(st.request||Date.now()-(st.last||0)<d.period))return;
+    if(st.request&&st.url===endpoint)return;
+    if(st.request)st.request.abort();
+    const controller=new AbortController();
+    st.request=controller;st.url=endpoint;
+    if(!st.last)status(key,"Sæki gögn…");
+    try{
+      const res=await fetch(endpoint,{signal:controller.signal,headers:{Accept:"application/json"}});
+      if(!res.ok)throw Error("unavailable");
+      const data=await res.json();
+      if(!data?.ok||data.geojson?.type!=="FeatureCollection"||!Array.isArray(data.geojson.features))throw Error("bad payload");
+      if(!st.on||st.request!==controller||controller.signal.aborted)return;
+      st.data=data.geojson;
+      map.getSource(d.id)?.setData(st.data);
+      const when=timeText(data.observedAt);
+      const msg=data.stale?"Gögn eru of gömul til að sýna.":!st.data.features.length?"Engin gögn fundust fyrir svæðið.":(key==="roads"?"Nýjasta útgáfa Vegagerðarinnar: ":"Staða frá ")+(when||"óþekktum tíma")+".";
+      status(key,msg,data.fetchedAt||data.observedAt);
+    }catch{
+      if(!controller.signal.aborted&&st.request===controller&&st.on){
+        st.data=empty();
+        map.getSource(d.id)?.setData(st.data);
+        status(key,"Ekki náðist í gögn. Reynum aftur eftir smástund.");
       }
-    }
-    return null;
-  }
-
-  function ensureSourceAndLayer(key) {
-    const cfg = ADDONS[key];
-    if (!cfg) return;
-
-    // Source
-    if (!map.getSource(cfg.sourceId)) {
-      try {
-        map.addSource(cfg.sourceId, cfg.source());
-      } catch {}
-    }
-
-    // Layer
-    if (!map.getLayer(cfg.layerId)) {
-      const layer = cfg.layer();
-      let beforeId = null;
-
-      if (cfg.beforeLayerCandidates) {
-        beforeId = findBeforeLayerId(cfg);
-      }
-
-      try {
-        if (beforeId) map.addLayer(layer, beforeId);
-        else map.addLayer(layer);
-      } catch {}
+    }finally{
+      if(st.request===controller){st.request=null;st.last=Date.now();}
     }
   }
-
-  function removeSourceAndLayer(key) {
-    const cfg = ADDONS[key];
-    if (!cfg) return;
-
-    try { if (map.getLayer(cfg.layerId)) map.removeLayer(cfg.layerId); } catch {}
-    try { if (map.getSource(cfg.sourceId)) map.removeSource(cfg.sourceId); } catch {}
-  }
-
-  function shouldRefresh(key) {
-    const cfg = ADDONS[key];
-    if (!cfg) return false;
-
-    const z = map.getZoom();
-    if (typeof cfg.minZoom === "number" && z < cfg.minZoom) return false;
-
-    const bbox = currentBboxArr();
-    const last = state.last[key];
-
-    if (!last) return true;
-
-    // If zoom changed a lot, refresh
-    if (Math.abs((last.zoom || 0) - z) >= 0.75) return true;
-
-    // If bbox changed enough, refresh
-    const d = bboxDelta(last.bbox, bbox);
-    if (d >= CFG.minBboxDelta) return true;
-
-    return false;
-  }
-
-  function updateLast(key) {
-    state.last[key] = { bbox: currentBboxArr(), zoom: map.getZoom() };
-  }
-
-  async function refresh(key, reason) {
-    const cfg = ADDONS[key];
-    if (!cfg) return;
-    if (!state.on[key]) return;
-
-    // Gate by bbox/zoom change
-    if (!shouldRefresh(key)) return;
-
-    ensureSourceAndLayer(key);
-
-    // Abort previous request for this addon
-    if (state.inflight[key]) {
-      try { state.inflight[key].abort(); } catch {}
+  function persist(){try{localStorage.setItem(storageKey,JSON.stringify(Object.keys(states).filter(k=>states[k].on)));}catch{}}
+  function toggle(key,on){
+    key=normalize(key);
+    if(!(key in defs))return false;
+    const d=defs[key],st=states[key];
+    st.on=typeof on==="boolean"?on:!st.on;
+    clearInterval(st.interval);
+    if(st.on){
+      st.last=0;refresh(key,"toggle");st.interval=setInterval(()=>refresh(key,"timer"),d.period);
+    }else{
+      st.request?.abort();st.request=null;st.last=0;st.data=null;st.zoomedOut=false;st.status?.remove();erase(key);
     }
-    const controller = new AbortController();
-    state.inflight[key] = controller;
-
-    try {
-      const geo = await fetchGeo(cfg.url(), controller);
-
-      // Might have been turned off while awaiting
-      if (!state.on[key]) return;
-
-      const src = map.getSource(cfg.sourceId);
-      if (src && typeof src.setData === "function") {
-        src.setData(geo);
-      }
-
-      updateLast(key);
-    } catch (e) {
-      // Silent-ish: abort is expected during pan/zoom/toggles
-      // console.warn("addon refresh failed", key, reason, e);
-    } finally {
-      if (state.inflight[key] === controller) state.inflight[key] = null;
-    }
+    persist();return st.on;
   }
-
-  function start(key) {
-    const cfg = ADDONS[key];
-    if (!cfg) return;
-
-    stop(key); // clears old timers/layers safely
-    state.on[key] = true;
-    saveOn();
-
-    // immediate refresh (gated)
-    refresh(key, "start");
-
-    // interval refresh (still gated)
-    state.timers[key] = setInterval(() => refresh(key, "interval"), cfg.intervalMs);
-  }
-
-  function stop(key) {
-    const cfg = ADDONS[key];
-    if (!cfg) return;
-
-    state.on[key] = false;
-    saveOn();
-
-    if (state.timers[key]) {
-      clearInterval(state.timers[key]);
-      state.timers[key] = null;
-    }
-
-    if (state.inflight[key]) {
-      try { state.inflight[key].abort(); } catch {}
-      state.inflight[key] = null;
-    }
-
-    state.last[key] = null;
-
-    removeSourceAndLayer(key);
-  }
-
-  // Public: toggle(key, forceState?)
-  function toggle(key, forceState) {
-    key = safeKey(key);
-    if (!key) return false;
-
-    const want = (typeof forceState === "boolean") ? forceState : !state.on[key];
-    if (want) start(key);
-    else stop(key);
-
-    return !!state.on[key];
-  }
-
-  function isOn(key) {
-    key = safeKey(key);
-    return key ? !!state.on[key] : false;
-  }
-
-  // Called after style swaps: rebuild all ON addons (sources/layers vanish on setStyle)
-  function refreshAllAfterStyle() {
-    for (const key of Object.keys(ADDONS)) {
-      if (!state.on[key]) continue;
-
-      // Rebuild layers/sources for new style, then refresh
-      ensureSourceAndLayer(key);
-
-      // Force a refresh after style swap by clearing last snapshot
-      state.last[key] = null;
-
-      refresh(key, "style");
-    }
-  }
-
-  // Debounced heal (styledata can fire many times)
-  function scheduleStyleHeal() {
-    if (state.styleHealTimer) clearTimeout(state.styleHealTimer);
-    state.styleHealTimer = setTimeout(() => {
-      state.styleHealTimer = null;
-      refreshAllAfterStyle();
-    }, CFG.styleRebuildDebounceMs);
-  }
-
-  // Refresh on moveend/idle (better UX + fewer requests)
-  if (CFG.refreshOnMoveEnd) {
-    map.on("moveend", () => {
-      for (const key of Object.keys(ADDONS)) {
-        if (state.on[key]) refresh(key, "moveend");
-      }
-    });
-
-    // idle fires when rendering is done; good moment to fetch if style loaded
-    map.on("idle", () => {
-      for (const key of Object.keys(ADDONS)) {
-        if (state.on[key]) refresh(key, "idle");
-      }
+  const both=reason=>Object.keys(defs).forEach(k=>refresh(k,reason));
+  map.on("moveend",()=>both("move"));
+  map.on("idle",()=>both("idle"));
+  map.on("style.load",()=>both("style"));
+  for(const [key,d] of Object.entries(defs)){
+    map.on("click",d.id+"-layer",ev=>{
+      const p=ev.features?.[0]?.properties;
+      if(!p||!window.maplibregl)return;
+      const content=document.createElement("div"), h=document.createElement("strong"), text=document.createElement("div");
+      content.style.color="#142631";
+      h.textContent=key==="roads"?(p.name||"Vegakafli"):(p.callsign||"Óauðkennt flug");
+      text.textContent=key==="roads"?p.condition+(p.notice?" · "+p.notice:""):[Number.isFinite(p.alt_m)?(p.alt_m/1000).toLocaleString("is-IS")+" km":null,Number.isFinite(p.velocity_ms)?Math.round(p.velocity_ms*3.6)+" km/klst.":null].filter(Boolean).join(" · ");
+      const date=document.createElement("small");
+      date.textContent=timeText(p.reportedAt);
+      content.append(h,text,date);
+      new maplibregl.Popup().setLngLat(ev.lngLat).setDOMContent(content).addTo(map);
     });
   }
-
-  // Heal after any style swaps / style reloads
-  map.on("style.load", scheduleStyleHeal);
-
-  // Init from storage
-  (function initFromStorage() {
-    const onList = loadOn();
-    for (let i = 0; i < onList.length; i++) {
-      const k = onList[i];
-      if (ADDONS[k]) {
-        // Start without forcing immediate API spam; refresh() is gated anyway
-        start(k);
-      }
-    }
-  })();
-
-// NEW:
-window.kortAddonsLive = {
-  toggle: (key, forced) => toggle(key==="roadcond" ? "roads" : key, forced),
-  set: (key, on) => toggle(key==="roadcond" ? "roads" : key, !!on),
-  isOn: key => isOn(key==="roadcond" ? "roads" : key),
-  refresh: refreshAllAfterStyle,
-  list: () => ["flights","roadcond"]
-};
-
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))saved.forEach(k=>{if(k==="roads"||k==="flights")toggle(k,true);});}catch{}
+  window.kortAddonsLive={toggle,set:(k,on)=>toggle(k,!!on),isOn:k=>!!states[normalize(k)]?.on,refresh:()=>both("style"),list:()=>["flights","roadcond"]};
 })();
