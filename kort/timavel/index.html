@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Berðu saman loftmyndir af Seyðisfirði frá tveimur tímum.">
+<title>Tímavél · Seyðisfjörður | ís.is</title>
+<style>
+:root{color-scheme:dark;--bg:#101a1f;--panel:#16252b;--text:#f3f8f7;--mute:#bacdce;--accent:#98e6d7;--border:#344d53}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}button{font:inherit;color:inherit;cursor:pointer}button,a,input{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.wrap{width:min(970px,calc(100% - 32px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0;border-bottom:1px solid var(--border)}
+.brand{font-weight:800;letter-spacing:.04em;color:var(--text);text-decoration:none}.back{font-size:.9rem}
+main{padding:clamp(1.45rem,4vw,3.2rem) 0 2rem}.eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font-size:clamp(2.1rem,6.2vw,4.4rem);line-height:1.04;margin:.3em 0 .21em;letter-spacing:-.065em}
+.lead{margin:0 0 1.3rem;color:var(--mute);max-width:42rem}
+figure{margin:0;background:var(--panel);border:1px solid var(--border);border-radius:1rem;overflow:hidden}
+.stage{position:relative;aspect-ratio:17/12;isolation:isolate;background:#24373c;overflow:hidden}
+.stage img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none}.past{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.line{position:absolute;inset-block:0;left:var(--split);width:2px;background:#fff;pointer-events:none;transform:translateX(-50%);box-shadow:0 0 6px #000}
+.knob{position:absolute;top:50%;left:var(--split);width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:var(--text);color:var(--bg);font-size:1rem;font-weight:900;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 4px 14px #0008}
+input[type=range]{position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:62px;margin:0;background:transparent;color:transparent;appearance:none;-webkit-appearance:none;cursor:ew-resize;touch-action:pan-y;opacity:0}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:1px;height:58px}
+input[type=range]::-moz-range-thumb{width:1px;height:58px;border:0}
+.stage:focus-within .knob{outline:3px solid var(--accent);outline-offset:4px}
+.year{position:absolute;top:.7rem;pointer-events:none;color:#fff;background:#101a1ff2;font-size:.82rem;font-weight:800;padding:.28rem .63rem;border-radius:99px}.earlier{left:.7rem}.later{right:.7rem}
+.stage[data-split=before] .later,.stage[data-split=after] .earlier{visibility:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.75rem}
+.buttons{display:flex;flex-wrap:wrap;gap:.35rem}.buttons button,.share{min-height:44px;border:1px solid var(--border);border-radius:.55rem;background:transparent;padding:.42rem .65rem;font-size:.9rem}
+.buttons button[aria-pressed=true],button:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+figcaption{padding:.7rem .85rem;border-top:1px solid var(--border);font-size:.83rem;color:var(--mute)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;margin-top:1rem}.notes article{border:1px solid var(--border);border-radius:.8rem;padding:.85rem;background:var(--panel)}.notes h2{font-size:1rem;margin:0 0 .25rem}.notes p{font-size:.9rem;margin:0;color:var(--mute)}
+.status{color:var(--accent);margin:0;font-size:.85rem}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+@media(max-width:540px){.notes{grid-template-columns:1fr}.bar{gap:.65rem}.stage .knob{width:38px;height:38px}.bar .status:empty{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="/">ís.is</a><a class="back" href="/kort/">← Til baka á kortið</a></header>
+<main>
+<p class="eyebrow">Kort / Tímavél</p>
+<h1>Seyðisfjörður</h1>
+<p class="lead" id="instructions">Sami staður, tveir tímar. Dragðu skilin til hliðar til að bera loftmyndirnar saman.</p>
+<figure>
+<div class="stage" style="--split:50%" data-split="both">
+<img class="modern" src="./seydisfjordur-2025.webp" alt="Nýrri loftmynd af innsta hluta Seyðisfjarðar" width="1088" height="768">
+<img class="past" src="./seydisfjordur-1994.webp" alt="Eldri loftmynd af sama svæði" width="1088" height="768">
+<span class="year earlier" aria-hidden="true">1994</span><span class="year later" aria-hidden="true">2025</span>
+<span class="line" aria-hidden="true"></span><span class="knob" aria-hidden="true">‹ ›</span>
+<label class="sr" for="split">Staða skila milli loftmynda</label>
+<input type="range" id="split" min="0" max="100" value="50" disabled aria-describedby="instructions">
+</div>
+<div class="bar" id="controls" hidden>
+<div class="buttons" aria-label="Forstillingar"><button type="button" data-position="100" aria-pressed="false">1994</button><button type="button" data-position="50" aria-pressed="true">Báðar</button><button type="button" data-position="0" aria-pressed="false">2025</button></div>
+<button type="button" class="share" hidden>Afrita hlekk</button>
+<p class="status" role="status"></p>
+</div>
+<figcaption>Loftmyndir: Náttúrufræðistofnun, <a href="https://geoportal.gis.is/geonetwork/srv/api/records/4fd787a1-5f3f-43ab-8d23-280ecbe6a3fb/formatters/xml">Loftmyndasjá (1994)</a> og <a href="https://gatt.natt.is/geonetwork/srv/api/records/bd0e7245-2f62-4b2a-82c3-3e6e10b7f9ee">Grunnkort – Loftmynd (ágúst 2025)</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Myndir klipptar að sama svæði og vistaðar sem WebP.</figcaption>
+</figure>
+<div class="notes">
+<article><h2>Hvar á ég að horfa?</h2><p>Fylgdu ströndinni inn fjörðinn og berðu saman höfnina, byggðina og vegina við fjarðarbotninn.</p></article>
+<article><h2>Um myndirnar</h2><p>Þetta er ein föst sýn, ekki landsþekjandi kort. Staðsetning á eldri mynd getur vikið lítillega frá þeirri nýrri.</p></article>
+</div>
+</main>
+</div>
+<script src="./timavel.js" defer></script>
+</body>
+</html>

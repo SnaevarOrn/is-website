@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091925">
+<title>Sjórinn núna · ís.is</title>
+<style>
+:root{color-scheme:dark;--bg:#091925;--card:#102a3a;--ink:#edfafd;--sub:#abc7d2;--line:#2c4658;--aqua:#7de6d8;--amber:#ffd58c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 90% 50% at 95% 0%,#154b57,var(--bg) 80%);color:var(--ink);font:16px/1.55 system-ui,sans-serif;min-height:100vh}
+main{width:min(960px,calc(100% - 32px));margin:0 auto;padding:1.2rem 0 3rem}
+a{color:var(--aqua);text-underline-offset:3px}
+.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+header{margin:2rem 0 1.6rem}
+.eyebrow{color:var(--aqua);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem;margin:0}
+h1{font-size:clamp(2.3rem,8vw,5.25rem);line-height:.99;letter-spacing:-.055em;margin:.55rem 0 1rem}
+.lead,small,footer,.label,.chart-note{color:var(--sub)}
+.lead{max-width:52ch}
+.card{background:var(--card);border:1px solid var(--line);padding:clamp(14px,4vw,28px);border-radius:18px}
+.toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:.75rem}
+label{display:block;color:var(--sub);font-weight:650;font-size:.85rem;margin-bottom:.3rem}
+select,button{font:inherit;min-height:44px;color:var(--ink);background:#16384a;border:1px solid #426272;border-radius:9px;padding:7px 12px;max-width:100%}
+button{cursor:pointer}
+select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+#refresh:disabled{opacity:.65;cursor:wait}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1.25rem;margin:1.5rem 0}
+.value{font-weight:750;font-size:clamp(1.2rem,3vw,2rem);display:block;line-height:1.2}
+#height{color:var(--aqua)}
+.label{font-size:.85rem}
+h2{font-size:1.2rem;margin:0}
+.chart-note{margin:.25rem 0;font-size:.88rem}
+#chart{width:100%;height:210px;display:block}
+#chart[hidden],[hidden]{display:none!important}
+.axis{fill:var(--sub);font-size:12px}
+.chart-line{fill:none;stroke:var(--aqua);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rule{stroke:var(--line)}
+#status,#historyStatus{font-size:.9rem;color:var(--sub);margin:.6rem 0}
+.warn{color:var(--amber)!important}
+details{margin-top:1rem}
+summary{cursor:pointer;color:var(--aqua)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin-top:.5rem}
+th,td{text-align:left;padding:.35rem .4rem;border-bottom:1px solid var(--line)}
+footer{font-size:.82rem;margin-top:1.3rem}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Kort og sjór"><a class="back" href="/kort/">← Íslandskort</a> &nbsp; <a href="/kort/sjavarfoell/">Flóð og fjara</a></nav>
+<header>
+<p class="eyebrow">Sjólag við Ísland</p>
+<h1>Sjórinn núna</h1>
+<p class="lead">Sjáðu síðustu mælingu frá ölduduflum Vegagerðarinnar og hvernig ölduhæðin hefur breyst síðasta sólarhring.</p>
+</header>
+<section class="card" aria-label="Öldumælingar">
+<div class="toolbar"><div><label for="buoys">Veldu öldudufl</label><select id="buoys" disabled><option>Sæki öldudufl…</option></select></div><button type="button" id="refresh">Uppfæra</button></div>
+<p role="status" id="status">Sæki nýjustu mælingar…</p>
+<div id="measurement" hidden>
+<div class="metrics">
+<div><span class="label">Kennialda (ölduhæð)</span><span class="value" id="height">—</span></div>
+<div><span class="label">Sjávarhiti</span><span class="value" id="temp">—</span></div>
+<div><span class="label">Síðasta mæling</span><time class="value" id="measuredAt">—</time></div>
+</div>
+<h2>Síðustu 24 klst.</h2>
+<p class="chart-note">Mæld kennialda í metrum. Bil í línunni merkja að mælingar vanti.</p>
+<p role="status" id="historyStatus"></p>
+<svg id="chart" role="img" aria-label="Kennialda síðustu 24 klukkustundir" hidden></svg>
+<details id="series" hidden><summary>Sjá mælingar í töflu</summary>
+<table><thead><tr><th scope="col">Tími (UTC)</th><th scope="col">Kennialda</th></tr></thead><tbody id="readings"></tbody></table>
+</details>
+</div>
+</section>
+<footer>
+<p>Gögn: <a id="source" href="https://sjolag.is/">Vegagerðin – ölduduflamælingar á Sjólagi</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span id="fetched"></span></p>
+<p>Mælingar, ekki ölduspá eða sjávarfallaspá. Gögnin eru birt sjálfvirkt og síðunni er ekki ætlað að nýtast við siglingar.</p>
+</footer>
+</main>
+<script type="module" src="./sjor.js"></script>
+</body>
+</html>
