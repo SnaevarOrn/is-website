@@ -86,6 +86,7 @@ a{color:inherit}
 .map-layer{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:.5rem .65rem;margin:0;color:var(--ink);border:1px solid var(--edge);border-radius:9px;background:#ffffff07;font-size:.9rem}
 .map-layer::after{content:"";width:.8rem;height:.8rem;border:1px solid #a5becb;border-radius:4px;flex:none}
 .map-layer[aria-pressed=true]::after{background:var(--active);border-color:var(--active)}
+.map-layer-external{text-decoration:none}.map-layer-external::after{content:none}.map-layer-external span{color:var(--dim);flex:none}.map-layer-external:hover{background:#ffffff13}
 .map-layer-group{margin-top:10px;border:1px solid var(--edge);border-radius:9px;padding:0 .6rem}
 .map-layer-group .map-layer-group{margin-bottom:.6rem}.map-layer-group summary{min-height:44px;padding:.67rem 0;cursor:pointer;font-size:.9rem}
 .map-layer-group p,.map-layer-status,.map-search-status{color:var(--dim);font-size:.85rem;margin:.35rem 0 .65rem}
@@ -216,6 +217,7 @@ a{color:inherit}
       <div class="map-layer-list">
         <button type="button" class="map-layer" data-addon="flights" aria-pressed="false">Flugvélar</button>
         <p class="kort-flight-help">Nefið vísar í flugstefnu yfir jörðu. Ýttu á vél til að sjá flugrekanda og áætlaða leið ef hún finnst. <a href="https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html">ICAO-kóðar (FAA)</a>.</p>
+        <a class="map-layer map-layer-external" href="https://www.marinetraffic.com/en/ais/home/centerx:-20.0/centery:65.0/zoom:5" target="_blank" rel="noopener noreferrer" aria-label="Skipaumferð á MarineTraffic (opnast í nýjum flipa)">Skipaumferð · MarineTraffic <span aria-hidden="true">↗</span></a>
         <button type="button" class="map-layer" data-addon="roadcond" aria-pressed="false">Færð á vegum</button>
         <button type="button" class="map-layer" id="toggleBuoys" aria-pressed="false">Öldudufl við Ísland</button>
         <button type="button" class="map-layer" id="toggleCameras" aria-pressed="false">Vefmyndavélar Vegagerðarinnar</button>
