@@ -1,11 +1,11 @@
 const feed='https://api.adsb.lol/v2/lat/65/lon/-19/dist/250';
-const ttl=240;
 const license='https://opendatacommons.org/licenses/odbl/1-0/';
 const unit=(n,m)=>typeof n==='number'&&Number.isFinite(n)?Math.round(n*m):null;
 function reply(body,status=200){return Response.json(body,{status,headers:{'Cache-Control':status===200?'public, max-age=120, s-maxage=240':'no-store'}});}
 export async function onRequestGet(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
-    const res=await fetch(feed,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000),cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':ttl,'400-599':0}}});
+    const res=await fetch(feed,{headers:{accept:'application/json'},signal:controller.signal});
     if(!res.ok)return reply({ok:false,error:res.status===429?'provider_rate_limited':'aircraft_feed_unavailable'},502);
     const data=await res.json();
     if(!Array.isArray(data?.ac)&&!(data?.ac===null&&data?.total===0))return reply({ok:false,error:'bad_payload'},502);
@@ -25,5 +25,5 @@ export async function onRequestGet(){
       }});
     }
     return reply({ok:true,source:'adsb.lol contributors',license,observedAt,stale,geojson:{type:'FeatureCollection',features}});
-  }catch{return reply({ok:false,error:'aircraft_feed_unavailable'},502);}
+  }catch{return reply({ok:false,error:'aircraft_feed_unavailable'},502);}finally{clearTimeout(timer);}
 }

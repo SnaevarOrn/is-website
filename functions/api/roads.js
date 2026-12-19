@@ -1,11 +1,13 @@
 const IRCA='https://gagnaveita.vegagerdin.is';
 const license='https://creativecommons.org/licenses/by/4.0/';
-const ttl=90;
 function reply(data,status=200){return Response.json(data,{status,headers:{'Cache-Control':status===200?'public, max-age=60, s-maxage=90':'no-store'}});}
-async function upstream(url,ttl){
-  const res=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error',cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':ttl,'400-599':0}}});
-  if(!res.ok)throw new Error('upstream '+res.status);
-  return res.json();
+async function upstream(url){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try {
+    const res=await fetch(url,{headers:{accept:'application/json'},signal:controller.signal});
+    if(!res.ok)throw new Error('upstream '+res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
 }
 export async function onRequestGet({request}){
   const raw=new URL(request.url).searchParams.get('bbox');
@@ -17,7 +19,7 @@ export async function onRequestGet({request}){
   if(box[0]>=box[2]||box[1]>=box[3])return reply(result);
   const q=new URLSearchParams({service:'WFS',version:'1.0.0',request:'GetFeature',typeName:'gis:faerdferlar2017_1',outputFormat:'application/json',srsName:'EPSG:4326',propertyName:'SHAPE,IDBUTUR',bbox:box.join(',')+',EPSG:4326'});
   try{
-    const [lines,readings]=await Promise.all([upstream(IRCA+'/geoserver/gis/ows?'+q,10800),upstream(IRCA+'/api/faerd2017_1',ttl)]);
+    const [lines,readings]=await Promise.all([upstream(IRCA+'/geoserver/gis/ows?'+q),upstream(IRCA+'/api/faerd2017_1')]);
     if(lines?.type!=='FeatureCollection'||!Array.isArray(lines.features)||!Array.isArray(readings)||!readings.length)throw new Error('bad payload');
     const byId=new Map(readings.filter(x=>Number.isFinite(x?.IdButur)).map(x=>[x.IdButur,x]));
     result.fetchedAt=new Date().toISOString();
