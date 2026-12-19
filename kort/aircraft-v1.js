@@ -90,8 +90,9 @@
    const category={inbound:"Til Íslands",outbound:"Frá Íslandi",overflight:"Yfirflug",domestic:"Innanlands"}[typeOf(route)];
    note.textContent=category+" · Áætluð leið út frá kallmerki. Punktalínurnar sýna ekki flugslóð.";
    item.detail.append(note);
-   const source=document.createElement("a");source.href="https://github.com/vradarserver/standing-data";source.textContent="Heimild: Virtual Radar Server · CC0";source.className="kort-popup-meta";source.target="_blank";source.rel="noopener";
-   item.detail.append(source);
+   const source=document.createElement("a");source.href="https://github.com/vradarserver/standing-data";source.textContent="Leiðir: Virtual Radar Server · CC0";source.className="kort-popup-meta";source.target="_blank";source.rel="noopener";
+   item.detail.append(source,document.createTextNode(" · "));
+   const airports=document.createElement("a");airports.href="https://ourairports.com/data/";airports.textContent="Flugvellir: OurAirports";airports.className="kort-popup-meta";airports.target="_blank";airports.rel="noopener";item.detail.append(airports);
   }else item.detail.textContent=status;
   paint();
  }
