@@ -86,6 +86,39 @@
   const inflight = { __pack: null }; // AbortController for the pack request
   let moveHandlerAttached = false;
   let refreshTimer = null;
+  const snapshots = new Map();
+  function snapshotFeatures(path) {
+    if (!snapshots.has(path)) {
+      snapshots.set(path, fetch(path,{signal:AbortSignal.timeout(10000)})
+        .then(async r => {
+          if (!r.ok) throw Error("snapshot");
+          const data = await r.arrayBuffer();
+          const sig = new Uint8Array(data,0,Math.min(2,data.byteLength));
+          if (sig[0]!==31 || sig[1]!==139) return JSON.parse(new TextDecoder().decode(data));
+          if (typeof DecompressionStream !== "function") throw Error("gzip unavailable");
+          return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+        })
+        .then(j => { if (j.type !== "FeatureCollection" || !Array.isArray(j.features)) throw Error("snapshot"); return j.features; })
+        .catch(e => { snapshots.delete(path); throw e; }));
+    }
+    return snapshots.get(path);
+  }
+  function inView(f, [west,south,east,north]) {
+    const g=f.geometry;
+    if(g?.type==="Point"){
+      const [x,y]=g.coordinates;
+      return x>=west&&x<=east&&y>=south&&y<=north;
+    }
+    const b=f.bbox;
+    return Array.isArray(b)&&b.length===4&&b[0]<=east&&b[2]>=west&&b[1]<=north&&b[3]>=south;
+  }
+  async function localData(ids,bbox) {
+    const needed = [];
+    if (ids.some(id=>id!=="roads")) needed.push("/kort/osm/places-v1.geojson.gz");
+    if (ids.includes("roads")) needed.push("/kort/osm/roads-v1.geojson.gz");
+    const results = await Promise.all(needed.map(snapshotFeatures));
+    return {ok:true,geojson:{type:"FeatureCollection",features:results.flat().filter(f=>ids.includes(f.properties?.layer)&&inView(f,bbox))}};
+  }
 
   /* =========================================================
      MapLibre ids
@@ -148,7 +181,7 @@
     }
 
     // Points (hide cluster features if clustering is enabled)
-    if (!map.getLayer(lidPoint(id))) {
+    if (cfg.type !== "lines" && !map.getLayer(lidPoint(id))) {
       map.addLayer({
         id: lidPoint(id),
         type: "circle",
@@ -346,15 +379,14 @@
       "&z=" + encodeURIComponent(String(zi));
 
     try {
-      const res = await fetch(url, {
-        method: "GET",
-        headers: { accept: "application/json" },
-        cache: "no-store",
-        signal: ac.signal
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-
-      const j = await res.json();
+      let j;
+      try { j=await localData(active,bbox); }
+      catch {
+        if (ac.signal.aborted) return;
+        const res = await fetch(url,{headers:{accept:"application/json"},signal:ac.signal});
+        if(!res.ok) throw Error("HTTP "+res.status);
+        j=await res.json();
+      }
       if (!j || j.ok !== true || !j.geojson || !Array.isArray(j.geojson.features)) throw new Error("Invalid response");
       if (inflight.__pack !== ac || ac.signal.aborted || bboxKey(map.getBounds(), Math.floor(map.getZoom())) !== key) return;
 

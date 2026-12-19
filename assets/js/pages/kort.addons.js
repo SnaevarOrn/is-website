@@ -81,7 +81,7 @@
       st.data=data.geojson;
       map.getSource(d.id)?.setData(st.data);
       const when=timeText(data.observedAt);
-      const msg=data.stale?"Gögn eru of gömul til að sýna.":!st.data.features.length?"Engin gögn fundust fyrir svæðið.":(key==="roads"?"Nýjasta útgáfa Vegagerðarinnar: ":"Staða frá ")+(when||"óþekktum tíma")+".";
+      const msg=data.stale?"Gögn eru of gömul til að sýna.":!st.data.features.length?"Engin gögn fundust fyrir svæðið.":(key==="roads"?"Nýjasta útgáfa Vegagerðarinnar: ":(data.delayed?"Seinkuð staða frá ":"Staða frá "))+(when||"óþekktum tíma")+".";
       status(key,msg,data.fetchedAt||data.observedAt);
     }catch{
       if(!controller.signal.aborted&&st.request===controller&&st.on){
