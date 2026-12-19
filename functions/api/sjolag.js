@@ -1,4 +1,4 @@
-const source = 'https://sjolag.is';
+const source = 'https://beta.sjolag.is';
 const allowedIds = new Set([14100,14101,14178,14109,14102,14105,14107,14108,14106,14110,14103,14104]);
 const day = 86400000;
 const iso = ms => new Date(ms).toISOString();
@@ -30,10 +30,9 @@ export const onRequestGet = async ({request}) => {
   try {
     const upstream = await fetch(url,{
       redirect:'error', headers:{Accept:'application/json'},
-      signal:AbortSignal.timeout(7000),
-      cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':120,'400-599':0}}
+      signal:AbortSignal.timeout(12000)
     });
-    if (!upstream.ok) return json({error:'upstream_unavailable'},502);
+    if (!upstream.ok) return json({error:'upstream_unavailable', status:upstream.status},502);
     const fetchedHead = Date.parse(upstream.headers.get('date'));
     const fetchedAt = iso(Number.isFinite(fetchedHead) ? fetchedHead : Date.now());
     const body = await upstream.json();
