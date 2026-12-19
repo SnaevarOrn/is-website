@@ -9,7 +9,7 @@
   const defs={
     flights:{label:"Flugvélar",id:"addon-flights",min:4.5,period:240000,
       src:"https://www.adsb.lol/docs/open-data/api",credit:"adsb.lol contributors",license:"ODbL 1.0",licenseUrl:"https://opendatacommons.org/licenses/odbl/1-0/",
-      paint:{"circle-radius":6,"circle-color":"#118aab","circle-stroke-width":2,"circle-stroke-color":"#fff"}},
+      paint:{"circle-radius":5,"circle-color":"#597587","circle-stroke-width":1.5,"circle-stroke-color":"#fff"}},
     roads:{label:"Færð á vegum",id:"addon-roads",min:7,period:120000,
       src:"https://www.vegagerdin.is/vegagerdin/gagnasafn/faerd-gagnasnid",credit:"Vegagerðin · Færð",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",
       paint:{"line-width":3,"line-opacity":0.95,"line-color":["match",["get","code"],
@@ -44,13 +44,15 @@
   function ensure(key){
     const d=defs[key], st=states[key];
     if(!map.getSource(d.id))map.addSource(d.id,{type:"geojson",data:st.data||empty(),attribution:d.credit+" · "+d.license});
-    if(!map.getLayer(d.id+"-layer"))map.addLayer({id:d.id+"-layer",type:key==="roads"?"line":"circle",source:d.id,paint:d.paint});
+    if(!map.getLayer(d.id+"-layer"))map.addLayer({id:d.id+"-layer",type:key==="roads"?"line":"circle",source:d.id,paint:d.paint,...(key==="flights"?{filter:["!=",["typeof",["get","heading_deg"]],"number"]}:{})});
+    if(key==="flights")window.kortAircraft?.ensure(d.id);
   }
   function flag(key,show){
-    try{if(map.getLayer(defs[key].id+"-layer"))map.setLayoutProperty(defs[key].id+"-layer","visibility",show?"visible":"none");}catch{}
+    try{if(map.getLayer(defs[key].id+"-layer"))map.setLayoutProperty(defs[key].id+"-layer","visibility",show?"visible":"none");if(key==="flights")window.kortAircraft?.visible(show);}catch{}
   }
   function erase(key){
     const id=defs[key].id;
+    if(key==="flights")window.kortAircraft?.disable();
     try{if(map.getLayer(id+"-layer"))map.removeLayer(id+"-layer");if(map.getSource(id))map.removeSource(id);}catch{}
   }
   async function refresh(key,reason){
@@ -79,14 +81,14 @@
       if(!data?.ok||data.geojson?.type!=="FeatureCollection"||!Array.isArray(data.geojson.features))throw Error("bad payload");
       if(!st.on||st.request!==controller||controller.signal.aborted)return;
       st.data=data.geojson;
-      map.getSource(d.id)?.setData(st.data);
+      if(key==="flights"&&window.kortAircraft)window.kortAircraft.receive(st.data);else map.getSource(d.id)?.setData(st.data);
       const when=timeText(data.observedAt);
       const msg=data.stale?"Gögn eru of gömul til að sýna.":!st.data.features.length?"Engin gögn fundust fyrir svæðið.":(key==="roads"?"Nýjasta útgáfa Vegagerðarinnar: ":(data.delayed?"Seinkuð staða frá ":"Staða frá "))+(when||"óþekktum tíma")+".";
       status(key,msg,data.fetchedAt||data.observedAt);
     }catch{
       if(!controller.signal.aborted&&st.request===controller&&st.on){
         st.data=empty();
-        map.getSource(d.id)?.setData(st.data);
+        if(key==="flights"&&window.kortAircraft)window.kortAircraft.receive(st.data);else map.getSource(d.id)?.setData(st.data);
         status(key,"Ekki náðist í gögn. Reynum aftur eftir smástund.");
       }
     }finally{
@@ -112,6 +114,7 @@
   map.on("idle",()=>both("idle"));
   map.on("style.load",()=>both("style"));
   for(const [key,d] of Object.entries(defs)){
+    if(key==="flights"&&window.kortAircraft){window.kortAircraft.bind(d.id);continue;}
     map.on("click",d.id+"-layer",ev=>{
       const p=ev.features?.[0]?.properties;
       if(!p||!window.maplibregl)return;

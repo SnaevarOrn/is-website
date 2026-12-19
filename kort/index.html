@@ -61,7 +61,7 @@ a{color:inherit}
 .kort-map .maplibregl-popup-content{color:var(--ink);background:var(--solid);border:1px solid var(--edge);border-radius:13px;padding:14px 30px 14px 14px;box-shadow:var(--shadow);max-width:calc(100vw - 34px)}
 .kort-map :is(.maplibregl-popup-close-button,.kort-route-mini-x){color:var(--ink);font-size:1.1rem;min-width:32px;min-height:32px}
 .kort-map .maplibregl-popup-tip{border-top-color:var(--solid);border-bottom-color:var(--solid)}
-.kort-popup-title,.kort-route-mini-title{font-weight:740;font-size:.98rem}
+.kort-flight-help{grid-column:1/-1}.kort-flight-route{margin-top:.5rem;font-size:.82rem;color:var(--ink)}.kort-flight-route small{display:block;margin-top:.3rem;color:#c7d7de}.kort-popup-title,.kort-route-mini-title{font-weight:740;font-size:.98rem}
 .kort-popup-sub,.kort-popup-meta,.kort-popup-sources{font-size:.8rem;margin-top:4px;color:#c7d7de}
 .kort-popup-sources a{display:inline-block;color:var(--active);margin-right:.4em}
 .kort-popup-img{max-width:100%;max-height:180px;border-radius:8px;margin-top:.4rem}
@@ -215,6 +215,7 @@ a{color:inherit}
       <p>Gögn geta verið ófullkomin eða seinkað. Færð: <a href="https://umferdin.is/">Vegagerðin</a>. Flugumferð: <a href="https://www.adsb.lol/docs/open-data/api">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>).</p>
       <div class="map-layer-list">
         <button type="button" class="map-layer" data-addon="flights" aria-pressed="false">Flugvélar</button>
+        <p class="kort-flight-help">Nefið vísar í flugstefnu yfir jörðu. Ýttu á vél til að sjá flugrekanda og áætlaða leið ef hún finnst. <a href="https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html">ICAO-kóðar (FAA)</a>.</p>
         <button type="button" class="map-layer" data-addon="roadcond" aria-pressed="false">Færð á vegum</button>
         <button type="button" class="map-layer" id="toggleBuoys" aria-pressed="false">Öldudufl við Ísland</button>
         <button type="button" class="map-layer" id="toggleCameras" aria-pressed="false">Vefmyndavélar Vegagerðarinnar</button>
@@ -286,7 +287,8 @@ a{color:inherit}
 <script defer src="/assets/js/pages/kort.routing.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.measure.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.crosshair.js?v=20261217b"></script>
-<script defer src="/assets/js/pages/kort.addons.js?v=20261219d"></script>
+<script defer src="/kort/aircraft-v1.js"></script>
+<script defer src="/assets/js/pages/kort.addons.js?v=20261219e"></script>
 <script defer src="/assets/js/pages/kort.addons.overpass.js?v=20261219c"></script>
 <script defer src="/assets/js/pages/kort.menu.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.search.js?v=20261217c"></script>
