@@ -9,13 +9,15 @@
   const defs={
     flights:{label:"Flugvélar",id:"addon-flights",min:4.5,period:240000,
       src:"https://www.adsb.lol/docs/open-data/api",credit:"adsb.lol contributors",license:"ODbL 1.0",licenseUrl:"https://opendatacommons.org/licenses/odbl/1-0/",
-      paint:{"circle-radius":6,"circle-color":"#118aab","circle-stroke-width":2,"circle-stroke-color":"#fff"}},
+      paint:{"circle-radius":5,"circle-color":"#597587","circle-stroke-width":1.5,"circle-stroke-color":"#fff"}},
     roads:{label:"Færð á vegum",id:"addon-roads",min:7,period:120000,
       src:"https://www.vegagerdin.is/vegagerdin/gagnasafn/faerd-gagnasnid",credit:"Vegagerðin · Færð",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",
       paint:{"line-width":3,"line-opacity":0.95,"line-color":["match",["get","code"],
         ["LOKAD","OFAERT_VEDUR","OFAERT_ANNAD"],"#d62e4c",["HALKA","HALKUBLETTIR"],"#186ece",["SNJOTHEKJA","THAEFINGUR"],"#7055b9","GREIDFAERT","#219876","#878f99"]}}
   };
   const states={flights:{},roads:{}};
+  const demoFlight=/^kort-flugvelar\.is-website-1za\.pages\.dev$/.test(location.hostname)
+    && new URLSearchParams(location.search).get("flug")==="synidaemi";
   const normalize=k=>k==="roadcond"?"roads":k;
   const url = key => {
     if(key==="flights")return "/api/flights";
@@ -44,13 +46,15 @@
   function ensure(key){
     const d=defs[key], st=states[key];
     if(!map.getSource(d.id))map.addSource(d.id,{type:"geojson",data:st.data||empty(),attribution:d.credit+" · "+d.license});
-    if(!map.getLayer(d.id+"-layer"))map.addLayer({id:d.id+"-layer",type:key==="roads"?"line":"circle",source:d.id,paint:d.paint});
+    if(!map.getLayer(d.id+"-layer"))map.addLayer({id:d.id+"-layer",type:key==="roads"?"line":"circle",source:d.id,paint:d.paint,...(key==="flights"?{filter:["!=",["typeof",["get","heading_deg"]],"number"]}:{})});
+    if(key==="flights")window.kortAircraft?.ensure(d.id);
   }
   function flag(key,show){
-    try{if(map.getLayer(defs[key].id+"-layer"))map.setLayoutProperty(defs[key].id+"-layer","visibility",show?"visible":"none");}catch{}
+    try{if(map.getLayer(defs[key].id+"-layer"))map.setLayoutProperty(defs[key].id+"-layer","visibility",show?"visible":"none");if(key==="flights")window.kortAircraft?.visible(show);}catch{}
   }
   function erase(key){
     const id=defs[key].id;
+    if(key==="flights")window.kortAircraft?.disable();
     try{if(map.getLayer(id+"-layer"))map.removeLayer(id+"-layer");if(map.getSource(id))map.removeSource(id);}catch{}
   }
   async function refresh(key,reason){
@@ -65,6 +69,15 @@
     st.zoomedOut=false;
     try{ensure(key);}catch{return;}
     flag(key,true);
+    if(key==="flights"&&demoFlight){
+      if(!st.last){
+        st.last=Date.now();
+        st.data={type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[-22.46,64.12]},properties:{callsign:"ICE101",heading_deg:299,alt_m:4200,velocity_ms:153,demo:true}}]};
+        window.kortAircraft?.receive(st.data);
+        status(key,"Sýnidæmi, ekki lifandi flug.");
+      }
+      return;
+    }
     const endpoint=url(key);
     if(reason!=="timer"&&st.url===endpoint&&(st.request||Date.now()-(st.last||0)<d.period))return;
     if(st.request&&st.url===endpoint)return;
@@ -79,14 +92,14 @@
       if(!data?.ok||data.geojson?.type!=="FeatureCollection"||!Array.isArray(data.geojson.features))throw Error("bad payload");
       if(!st.on||st.request!==controller||controller.signal.aborted)return;
       st.data=data.geojson;
-      map.getSource(d.id)?.setData(st.data);
+      if(key==="flights"&&window.kortAircraft)window.kortAircraft.receive(st.data);else map.getSource(d.id)?.setData(st.data);
       const when=timeText(data.observedAt);
       const msg=data.stale?"Gögn eru of gömul til að sýna.":!st.data.features.length?"Engin gögn fundust fyrir svæðið.":(key==="roads"?"Nýjasta útgáfa Vegagerðarinnar: ":(data.delayed?"Seinkuð staða frá ":"Staða frá "))+(when||"óþekktum tíma")+".";
       status(key,msg,data.fetchedAt||data.observedAt);
     }catch{
       if(!controller.signal.aborted&&st.request===controller&&st.on){
         st.data=empty();
-        map.getSource(d.id)?.setData(st.data);
+        if(key==="flights"&&window.kortAircraft)window.kortAircraft.receive(st.data);else map.getSource(d.id)?.setData(st.data);
         status(key,"Ekki náðist í gögn. Reynum aftur eftir smástund.");
       }
     }finally{
@@ -105,13 +118,14 @@
     }else{
       st.request?.abort();st.request=null;st.last=0;st.data=null;st.zoomedOut=false;st.status?.remove();erase(key);
     }
-    persist();return st.on;
+    if(!demoFlight)persist();return st.on;
   }
   const both=reason=>Object.keys(defs).forEach(k=>refresh(k,reason));
   map.on("moveend",()=>both("move"));
   map.on("idle",()=>both("idle"));
   map.on("style.load",()=>both("style"));
   for(const [key,d] of Object.entries(defs)){
+    if(key==="flights"&&window.kortAircraft){window.kortAircraft.bind(d.id);continue;}
     map.on("click",d.id+"-layer",ev=>{
       const p=ev.features?.[0]?.properties;
       if(!p||!window.maplibregl)return;
@@ -127,6 +141,7 @@
       new maplibregl.Popup().setLngLat(ev.lngLat).setDOMContent(content).addTo(map);
     });
   }
-  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))saved.forEach(k=>{if(k==="roads"||k==="flights")toggle(k,true);});}catch{}
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(!demoFlight&&Array.isArray(saved))saved.forEach(k=>{if(k==="roads"||k==="flights")toggle(k,true);});}catch{}
+  if(demoFlight){map.jumpTo({center:[-22.46,64.12],zoom:8});toggle("flights",true);window.kortNotify("Sýnidæmi: ekki lifandi flug.",{duration:6500});}
   window.kortAddonsLive={toggle,set:(k,on)=>toggle(k,!!on),isOn:k=>!!states[normalize(k)]?.on,refresh:()=>both("style"),list:()=>["flights","roadcond"]};
 })();
