@@ -4,20 +4,25 @@
     {
       "type": "Feature",
       "properties": {
-  "id": "gardar-ba-64",
-  "name": "Garðar BA 64",
-  "type": "skip",
-  "year": 1912,
-  "summary": "Elsta stálskip á Íslandi (vinsælt flak við Patreksfjörð).",
-  "image": "/assets/img/wrecks/gardar.jpg",
-  "sources": [
-    { "label": "Westfjords", "url": "https://www.westfjords.is/en/places/interesting-places/gardar-ba-64-shipwreck" }
-  ]
-}
-,
+        "id": "gardar-ba-64",
+        "name": "Garðar BA 64",
+        "type": "skip",
+        "year": 1912,
+        "summary": "Elsta stálskip á Íslandi (vinsælt flak við Patreksfjörð).",
+        "image": "/assets/img/wrecks/gardar.jpg",
+        "sources": [
+          {
+            "label": "Westfjords",
+            "url": "https://www.westfjords.is/en/places/interesting-places/gardar-ba-64-shipwreck"
+          }
+        ]
+      },
       "geometry": {
         "type": "Point",
-        "coordinates": [-23.837033, 65.516836]
+        "coordinates": [
+          -23.837033,
+          65.516836
+        ]
       }
     },
     {
@@ -32,7 +37,10 @@
       },
       "geometry": {
         "type": "Point",
-        "coordinates": [-21.438297, 64.393739]
+        "coordinates": [
+          -21.438297,
+          64.393739
+        ]
       }
     },
     {
@@ -47,7 +55,10 @@
       },
       "geometry": {
         "type": "Point",
-        "coordinates": [-14.010859, 65.191468]
+        "coordinates": [
+          -14.010859,
+          65.191468
+        ]
       }
     },
     {
@@ -62,7 +73,110 @@
       },
       "geometry": {
         "type": "Point",
-        "coordinates": [-23.913040, 64.749791]
+        "coordinates": [
+          -23.91304,
+          64.749791
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hronn-ke-48",
+        "name": "Hrönn KE-48",
+        "type": "Trébátur",
+        "year": null,
+        "summary": "Trébátur smíðaður 1971, síðar nefndur Lax III RE. Flakið er við sunnanvert Geldinganes.",
+        "approximate": true,
+        "sources": [
+          {
+            "label": "Minjastofnun",
+            "url": "https://www.minjastofnun.is/is/frettir/8-desember"
+          },
+          {
+            "label": "Fornleifaskráning",
+            "url": "https://skraning.minjastofnun.is/Verkefni_3079.pdf#page=92"
+          }
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -21.795,
+          64.161
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sudurkantur-flak",
+        "name": "Ónafngreint flak við Suðurkanta",
+        "type": "Flak á hafsbotni",
+        "year": null,
+        "summary": "Skráð á sjókortum Landhelgisgæslunnar. Nafn og ártal eru ekki tilgreind í tilkynningunni.",
+        "approximate": true,
+        "sources": [
+          {
+            "label": "Landhelgisgæslan",
+            "url": "https://www.lhg.is/wp-content/uploads/2025/06/Tts_6_2025_40-51_30062025.pdf#page=3"
+          }
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -24.2075,
+          63.96633
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "steingrimsfjordur-flak",
+        "name": "Ónafngreint flak í Steingrímsfirði",
+        "type": "Flak á hafsbotni",
+        "year": null,
+        "summary": "Skráð á sjókorti Landhelgisgæslunnar. Nafn og ártal eru ekki tilgreind í tilkynningunni.",
+        "approximate": true,
+        "sources": [
+          {
+            "label": "Landhelgisgæslan",
+            "url": "https://www.lhg.is/wp-content/uploads/2024/12/Tts_6_2024_nr_39-43_28062024.pdf#page=5"
+          }
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -21.66533,
+          65.724
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "breidafjordur-flak",
+        "name": "Ónafngreint flak í Breiðafirði",
+        "type": "Flak á hafsbotni",
+        "year": null,
+        "summary": "Skráð á sjókorti Landhelgisgæslunnar. Nafn og ártal eru ekki tilgreind í tilkynningunni.",
+        "approximate": true,
+        "sources": [
+          {
+            "label": "Landhelgisgæslan",
+            "url": "https://www.lhg.is/media/tts-2021/Tts_2021_nr_1-18_120421.pdf#page=9"
+          }
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -22.89827,
+          65.23578
+        ]
       }
     }
   ]

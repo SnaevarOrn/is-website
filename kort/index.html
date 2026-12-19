@@ -87,7 +87,7 @@ a{color:inherit}
 .map-layer::after{content:"";width:.8rem;height:.8rem;border:1px solid #a5becb;border-radius:4px;flex:none}
 .map-layer[aria-pressed=true]::after{background:var(--active);border-color:var(--active)}
 .map-layer-group{margin-top:10px;border:1px solid var(--edge);border-radius:9px;padding:0 .6rem}
-.map-layer-group summary{min-height:44px;padding:.67rem 0;cursor:pointer;font-size:.9rem}
+.map-layer-group .map-layer-group{margin-bottom:.6rem}.map-layer-group summary{min-height:44px;padding:.67rem 0;cursor:pointer;font-size:.9rem}
 .map-layer-group p,.map-layer-status,.map-search-status{color:var(--dim);font-size:.85rem;margin:.35rem 0 .65rem}
 .map-layer-list{display:grid;gap:5px;padding:0 0 8px}
 .map-search-form{display:flex;gap:8px}
@@ -126,6 +126,13 @@ a{color:inherit}
 .kort-drangey-bubble::after{content:"";position:absolute;bottom:2px;left:calc(50% - 4px);width:7px;height:7px;z-index:-1;transform:rotate(45deg);background:#123d50;border:solid #a8ecff;border-width:0 1px 1px 0}
 .kort-drangey-bubble:hover::before,.kort-drangey-bubble:focus-visible::before{background:#1b5368}
 .kort-drangey-bubble:focus-visible{outline:2px solid #fff;outline-offset:1px;border-radius:16px}
+
+.mx-tools a,.mx-tools button{display:flex;align-items:center;text-align:left;min-height:44px;text-decoration:none}
+.mx-profile{position:absolute;z-index:3;bottom:calc(var(--bottom) + 28px);left:50%;transform:translateX(-50%);width:min(34rem,calc(100% - 1.4rem));max-height:min(47dvh,25rem);overflow:auto;background:var(--solid);border:1px solid var(--edge);color:var(--ink);border-radius:14px;padding:.62rem;box-shadow:var(--shadow)}
+.mx-profile h2{font-size:1rem;margin:0}.mx-profile header,.mx-profile-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.32rem;justify-content:space-between}.mx-profile-actions{justify-content:flex-start}
+.mx-profile p{margin:.25rem 0;font-size:.82rem}.mx-profile small{color:var(--muted);font-size:.75rem}.mx-profile button{min-height:40px;border:1px solid var(--edge);border-radius:8px;padding:.2rem .45rem;background:var(--panel);color:var(--ink)}
+.mx-profile svg{width:100%;max-height:120px;display:block;touch-action:pan-y}.mx-profile input{width:100%;min-height:28px;margin:0;accent-color:#fbd180}
+.mx-camera-popup img{width:100%;margin:.3rem 0;border-radius:6px;display:block}.mx-camera-popup img[hidden]{display:none}.mx-camera-angles{display:flex;align-items:center;gap:.45rem;margin:.2rem 0 .55rem}.mx-camera-caption{flex:1;font-size:.78rem;line-height:1.3}.mx-camera-angles button{flex:0 0 44px;min-height:44px;border:1px solid #476779;border-radius:9px;background:#183444;color:#f3fafc;font-size:1.35rem;cursor:pointer}.mx-camera-angles button:focus-visible{outline:2px solid #a8e4ff}.mx-camera-popup a{color:#a8e4ff}
 </style>
 <link rel="stylesheet" href="/kort/game-leaflet-1.9.4.css">
 <link rel="stylesheet" href="/kort/game-v2.css">
@@ -151,6 +158,16 @@ a{color:inherit}
     <button id="btnCopyState" type="button" class="map-copy">Afrita</button>
   </section>
   <p id="kortMeasureHelp" class="map-measure-help" hidden></p>
+  <section id="profilePanel" class="mx-profile" aria-labelledby="profileTitle" hidden>
+    <header><h2 id="profileTitle">Hæðarsnið</h2><button id="profileClose" type="button" aria-label="Loka hæðarsniði">Loka</button></header>
+    <p id="profileStatus" role="status"></p>
+    <div class="mx-profile-actions"><button id="profileCenter" type="button">Bæta við miðju korts</button><button id="profileUndo" type="button" disabled>Til baka</button><button id="profileDraw" type="button" disabled>Reikna snið</button></div>
+    <div id="profileData" hidden>
+      <p id="profileSummary"></p><svg id="profileChart" viewBox="0 0 560 112" aria-label="Hæð eftir leið" role="img"></svg>
+      <label for="profileCursor" class="map-sr">Staður á hæðarsniði</label><input id="profileCursor" type="range" min="0" max="0" value="0">
+      <p id="profileReadout"></p><small>Áætlað eftir punktum; <a href="https://open-meteo.com/en/docs/elevation-api">Open-Meteo og Copernicus GLO-90</a> (~90 m). Ekki leiðsögn.</small>
+    </div>
+  </section>
   <p id="kortNotice" class="map-notice" role="status" hidden></p>
   <section id="mapMatches" class="map-matches" aria-label="Niðurstöður á kortinu" hidden>
     <div class="map-matches-head">
@@ -169,10 +186,18 @@ a{color:inherit}
       <button type="button" data-style="street" aria-pressed="true"><span class="sample-street" aria-hidden="true"></span>Götukort</button>
       <button type="button" data-style="satellite" aria-pressed="false"><span class="sample-satellite" aria-hidden="true"></span>Loftmynd</button>
     </div>
-    <h2>Kennileiti</h2>
-    <button class="map-layer" type="button" data-wrecks aria-pressed="false">Skipsflök</button>
-    <details class="map-layer-group"><summary>Staðir úr OpenStreetMap</summary>
-      <p>Færðu kortið nær til að sjá staði á svæðinu.</p>
+    <h2>Skoða betur</h2>
+    <div class="map-layer-list mx-tools">
+      <a class="map-layer" href="/kort/timavel/">Tímavél · loftmyndir fyrr og nú</a>
+      <button class="map-layer" id="startProfile" type="button" aria-pressed="false">Hæðarsnið · teikna leið</button>
+      <a class="map-layer" href="/kort/sjor/">Sjórinn núna · öldumælingar</a>
+      <a class="map-layer" href="/kort/sjavarfoell/">Flóð og fjara · Reykjavík</a>
+    </div>
+    <details class="map-layer-group"><summary>Kennileiti</summary>
+      <div class="map-layer-list"><button class="map-layer" type="button" data-wrecks aria-pressed="false">Skipsflök</button></div>
+      <p>Merkin eru til fróðleiks, ekki til siglinga eða köfunar. Láttu minjar óhreyfðar.</p>
+      <details class="map-layer-group"><summary>Staðir úr OpenStreetMap</summary>
+      <p>Færðu kortið nær til að sjá staði á svæðinu. Gögn frá <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://download.geofabrik.de/europe/iceland.html">Íslandsútdráttur Geofabrik</a> frá 18. desember 2026.</p>
       <div class="map-layer-list"><button type="button" class="map-layer" data-addon="air" aria-pressed="false">Flugvellir og þyrlupallar</button>
 <button type="button" class="map-layer" data-addon="harbors" aria-pressed="false">Hafnir og smábátahafnir</button>
 <button type="button" class="map-layer" data-addon="fuel" aria-pressed="false">Bensínstöðvar</button>
@@ -184,12 +209,15 @@ a{color:inherit}
 <button type="button" class="map-layer" data-addon="caves" aria-pressed="false">Hellar</button>
 <button type="button" class="map-layer" data-addon="viewpoints" aria-pressed="false">Útsýnispunktar</button>
 <button type="button" class="map-layer" data-addon="hotsprings" aria-pressed="false">Heitar laugar / uppsprettur</button></div>
+      </details>
     </details>
     <details class="map-layer-group"><summary>Rauntímalög</summary>
-      <p>Færð og flugumferð geta verið ófullkomin eða seinkað. Notaðu <a href="https://umferdin.is/">umferdin.is</a> fyrir opinberar færðarupplýsingar.</p>
+      <p>Gögn geta verið ófullkomin eða seinkað. Færð: <a href="https://umferdin.is/">Vegagerðin</a>. Flugumferð: <a href="https://www.adsb.lol/docs/open-data/api">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>).</p>
       <div class="map-layer-list">
         <button type="button" class="map-layer" data-addon="flights" aria-pressed="false">Flugvélar</button>
         <button type="button" class="map-layer" data-addon="roadcond" aria-pressed="false">Færð á vegum</button>
+        <button type="button" class="map-layer" id="toggleBuoys" aria-pressed="false">Öldudufl við Ísland</button>
+        <button type="button" class="map-layer" id="toggleCameras" aria-pressed="false">Vefmyndavélar Vegagerðarinnar</button>
       </div>
     </details>
     <details class="map-layer-group"><summary>Um kortið</summary><p>Götukort: OpenStreetMap. Loftmyndir: Esri. Staðsetning er aðeins sótt þegar þú velur það.</p></details>
@@ -254,16 +282,18 @@ a{color:inherit}
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script defer src="/assets/js/pages/kort.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.styles.js?v=20261217b"></script>
-<script defer src="/assets/js/pages/kort.modes.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.modes.js?v=20261219b"></script>
 <script defer src="/assets/js/pages/kort.routing.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.measure.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.crosshair.js?v=20261217b"></script>
-<script defer src="/assets/js/pages/kort.addons.js?v=20261217b"></script>
-<script defer src="/assets/js/pages/kort.addons.overpass.js?v=20261217b"></script>
+<script defer src="/assets/js/pages/kort.addons.js?v=20261219c"></script>
+<script defer src="/assets/js/pages/kort.addons.overpass.js?v=20261219c"></script>
 <script defer src="/assets/js/pages/kort.menu.js?v=20261217b"></script>
 <script defer src="/assets/js/pages/kort.search.js?v=20261217c"></script>
 <script defer src="/assets/js/pages/kort.controls.js?v=20261217b"></script>
 <script defer src="/kort/drangey-marker-v1.js"></script>
+<script defer src="/kort/profile-v1.js"></script>
+<script defer src="/kort/cameras-v1.js?v=2"></script>
+<script defer src="/kort/buoys-v1.js?v=2"></script>
 </body>
 </html>
-

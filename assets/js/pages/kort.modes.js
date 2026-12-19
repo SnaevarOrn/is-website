@@ -127,6 +127,7 @@
       if (p.year) metaBits.push("Ár: " + esc(String(p.year)));
       if (p.type) metaBits.push("Tegund: " + esc(String(p.type)));
       if (p.source) metaBits.push("Heimild: " + esc(String(p.source)));
+      if (p.approximate === true || p.approximate === "true") metaBits.push("Áætluð staðsetning");
 
       const meta = metaBits.length
         ? `<div class="kort-popup-meta">${metaBits.join(" · ")}</div>`
@@ -136,12 +137,17 @@
         ? `<img class="kort-popup-img" src="${esc(p.image)}" alt="">`
         : "";
 
-      const sources = (p.sources && Array.isArray(p.sources) && p.sources.length)
+      let sourceList = p.sources;
+      // MapLibre may serialize array-valued feature properties to JSON.
+      if (typeof sourceList === "string") {
+        try { sourceList = JSON.parse(sourceList); } catch { sourceList = []; }
+      }
+      const sources = (Array.isArray(sourceList) && sourceList.length)
         ? `<div class="kort-popup-sources">${
-            p.sources.map((s) => {
+            sourceList.map((s) => {
               const url = s && s.url ? s.url : "";
               const label = s && s.label ? s.label : "Heimild";
-              if (!url) return "";
+              if (typeof url !== "string" || !/^https:\/\//i.test(url)) return "";
               return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
             }).join("")
           }</div>`

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="is"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flóð og fjara · ís.is</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10202c;color:#eef9fd;font:1rem/1.5 system-ui}main{max-width:47rem;margin:auto;padding:1rem}a{color:#a1edfa}h1{font-size:clamp(2.2rem,8vw,4.5rem);line-height:1;margin:.75rem 0}p{color:#c8dae3}section{background:#192f3e;border:1px solid #476372;border-radius:1rem;padding:1rem;margin:1rem 0}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}label{font-weight:700}input,button{display:block;color:inherit;background:#102431;border:1px solid #58798a;border-radius:.5rem;min-height:44px;padding:.4rem .65rem;font:inherit}button{cursor:pointer}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;border-bottom:1px solid #45606e;padding:.42rem .25rem}td:last-child,th:last-child{text-align:right}footer{font-size:.83rem}:focus-visible{outline:2px solid #a1edfa;outline-offset:3px}
+</style>
+<main><nav><a href="/kort/">‹ Kortið</a> · <a href="/kort/sjor/">Sjórinn núna</a></nav>
+<h1>Flóð og fjara</h1><p>Reykjavíkurhöfn · reiknuð stjarnfræðileg sjávarföll, ekki mæld sjávarstaða.</p>
+<section aria-label="Sjávarfallaspá">
+<div class="row"><label for="day">Veldu dag<input type="date" id="day" disabled></label><button type="button" id="today" disabled>Í dag</button></div>
+<p id="status" role="status">Hleð spá…</p>
+<table aria-label="Áætlað flóð og fjara" hidden id="table"><thead><tr><th scope="col">Tími</th><th scope="col">Tegund</th><th scope="col">Hæð</th></tr></thead><tbody id="events"></tbody></table>
+<p>Íslenskur tími (UTC). Hæð er í metrum yfir sjókortanúlli. Vindur og loftþrýstingur breyta raunverulegri sjávarstöðu. Ekki til siglinga.</p></section>
+<footer><a href="https://tide.is/">Sjávarfallagögn frá tide.is</a>. Frumgögn: <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/">Landhelgisgæsla Íslands</a> og DGFI-TUM (TICON-4, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Gögn afrituð á ís.is og snið þeirra einfaldað.</footer>
+</main>
+<script>
+(async()=>{
+const day=document.getElementById("day"), status=document.getElementById("status"), table=document.getElementById("table"), rows=document.getElementById("events");
+try{
+const res=await fetch("./reykjavik-v1.json"), j=await res.json();if(!res.ok||!j.days)throw Error();
+day.min=j.from;day.max=j.to;day.disabled=false;
+const now=new Date().toISOString().slice(0,10);day.value=now>=j.from&&now<=j.to?now:j.from;
+const today=document.getElementById("today");today.disabled=now<j.from||now>j.to;
+const fmt=new Intl.DateTimeFormat("is-IS",{timeZone:"UTC",dateStyle:"long"});
+function render(){
+ const v=day.value, data=Object.hasOwn(j.days,v)?j.days[v]:null;
+ rows.replaceChildren();table.hidden=!data?.length;
+ if(!data?.length){status.textContent="Spáin nær frá "+j.from+" til "+j.to+".";return;}
+ status.textContent=fmt.format(new Date(v+"T00:00:00Z"))+" · spá";
+ for(const [time,high,h] of data){
+  const tr=document.createElement("tr");
+  for(const s of [time,high?"Flóð":"Fjara",h.toFixed(2).replace(".",",")+" m"]){const td=document.createElement("td");td.textContent=s;tr.append(td);}
+  rows.append(tr);
+ }
+}
+day.addEventListener("change",render);today.addEventListener("click",()=>{day.value=now;render();});render();
+}catch{status.textContent="Spáin náðist ekki. Þú getur skoðað hana hjá tide.is.";}
+})();
+</script></html>

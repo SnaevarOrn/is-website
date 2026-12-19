@@ -34,7 +34,7 @@
     // API had huts minZoom=9 in your overpass function -> keep consistent
     huts:    { label: "Skálar + skjól",           minZoom: 9,  type: "points" },
 
-    lights:  { label: "Vitar",                    minZoom: 4,  type: "points" },
+    lights:  { label: "Vitar",                    minZoom: 5,  type: "points" },
 
     // Peaks can be MANY -> clustering makes zoomed-out map usable
     peaks:   { label: "Fjallatindar", minZoom: 8, type: "points", cluster: true, clusterMaxZoom: 12, clusterRadius: 45 },
@@ -86,6 +86,39 @@
   const inflight = { __pack: null }; // AbortController for the pack request
   let moveHandlerAttached = false;
   let refreshTimer = null;
+  const snapshots = new Map();
+  function snapshotFeatures(path) {
+    if (!snapshots.has(path)) {
+      snapshots.set(path, fetch(path,{signal:AbortSignal.timeout(10000)})
+        .then(async r => {
+          if (!r.ok) throw Error("snapshot");
+          const data = await r.arrayBuffer();
+          const sig = new Uint8Array(data,0,Math.min(2,data.byteLength));
+          if (sig[0]!==31 || sig[1]!==139) return JSON.parse(new TextDecoder().decode(data));
+          if (typeof DecompressionStream !== "function") throw Error("gzip unavailable");
+          return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+        })
+        .then(j => { if (j.type !== "FeatureCollection" || !Array.isArray(j.features)) throw Error("snapshot"); return j.features; })
+        .catch(e => { snapshots.delete(path); throw e; }));
+    }
+    return snapshots.get(path);
+  }
+  function inView(f, [west,south,east,north]) {
+    const g=f.geometry;
+    if(g?.type==="Point"){
+      const [x,y]=g.coordinates;
+      return x>=west&&x<=east&&y>=south&&y<=north;
+    }
+    const b=f.bbox;
+    return Array.isArray(b)&&b.length===4&&b[0]<=east&&b[2]>=west&&b[1]<=north&&b[3]>=south;
+  }
+  async function localData(ids,bbox) {
+    const needed = [];
+    if (ids.some(id=>id!=="roads")) needed.push("/kort/osm/places-v1.geojson.gz");
+    if (ids.includes("roads")) needed.push("/kort/osm/roads-v1.geojson.gz");
+    const results = await Promise.all(needed.map(snapshotFeatures));
+    return {ok:true,geojson:{type:"FeatureCollection",features:results.flat().filter(f=>ids.includes(f.properties?.layer)&&inView(f,bbox))}};
+  }
 
   /* =========================================================
      MapLibre ids
@@ -145,23 +178,10 @@
         });
       }
 
-      if (!map.getLayer(lidClusterCount(id))) {
-        map.addLayer({
-          id: lidClusterCount(id),
-          type: "symbol",
-          source: sourceId,
-          filter: ["has", "point_count"],
-          layout: {
-            "text-field": "{point_count_abbreviated}",
-            "text-size": 12
-          },
-          paint: { "text-color": "#111" }
-        });
-      }
     }
 
     // Points (hide cluster features if clustering is enabled)
-    if (!map.getLayer(lidPoint(id))) {
+    if (cfg.type !== "lines" && !map.getLayer(lidPoint(id))) {
       map.addLayer({
         id: lidPoint(id),
         type: "circle",
@@ -186,7 +206,7 @@
         id: lidLine(id),
         type: "line",
         source: sourceId,
-        filter: ["==", ["geometry-type"], "LineString"],
+        filter: ["in", ["geometry-type"], ["literal", ["LineString", "Polygon"]]],
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
           "line-color": st.line || "#94a3b8",
@@ -202,11 +222,12 @@
 
       map.on("click", (e) => {
         // 1) Cluster click -> zoom in
+        if (window.kortMeasure?.isOn()) return;
         const clLayers = [];
         const keys0 = Object.keys(CFG);
         for (let i = 0; i < keys0.length; i++) {
           const k = keys0[i];
-          if (CFG[k] && CFG[k].cluster) clLayers.push(lidCluster(k));
+          if (CFG[k]?.cluster && map.getLayer(lidCluster(k))) clLayers.push(lidCluster(k));
         }
 
         if (clLayers.length) {
@@ -217,10 +238,7 @@
             const clusterId = f0.properties && f0.properties.cluster_id;
             const src0 = srcId && map.getSource(srcId);
             if (src0 && typeof src0.getClusterExpansionZoom === "function") {
-              src0.getClusterExpansionZoom(clusterId, (err, zoom) => {
-                if (err) return;
-                map.easeTo({ center: f0.geometry.coordinates, zoom });
-              });
+              src0.getClusterExpansionZoom(clusterId).then(zoom => map.easeTo({ center: f0.geometry.coordinates, zoom })).catch(() => {});
               return;
             }
           }
@@ -231,7 +249,9 @@
         const keys = Object.keys(CFG);
         for (let i = 0; i < keys.length; i++) layers.push(lidPoint(keys[i]), lidLine(keys[i]));
 
-        const features = map.queryRenderedFeatures(e.point, { layers });
+        const existing = layers.filter(id => map.getLayer(id));
+        if (!existing.length) return;
+        const features = map.queryRenderedFeatures(e.point, { layers: existing });
         if (!features || !features.length) return;
 
         const f = features[0];
@@ -337,7 +357,6 @@
 
       // Only refetch per layer if bbox/zi changed
       if (lastKey[id] === key) continue;
-      lastKey[id] = key;
 
       active.push(id);
     }
@@ -360,16 +379,16 @@
       "&z=" + encodeURIComponent(String(zi));
 
     try {
-      const res = await fetch(url, {
-        method: "GET",
-        headers: { accept: "application/json" },
-        cache: "no-store",
-        signal: ac.signal
-      });
-      if (!res.ok) return;
-
-      const j = await res.json();
-      if (!j || j.ok !== true || !j.geojson || !Array.isArray(j.geojson.features)) return;
+      let j;
+      try { j=await localData(active,bbox); }
+      catch {
+        if (ac.signal.aborted) return;
+        const res = await fetch(url,{headers:{accept:"application/json"},signal:ac.signal});
+        if(!res.ok) throw Error("HTTP "+res.status);
+        j=await res.json();
+      }
+      if (!j || j.ok !== true || !j.geojson || !Array.isArray(j.geojson.features)) throw new Error("Invalid response");
+      if (inflight.__pack !== ac || ac.signal.aborted || bboxKey(map.getBounds(), Math.floor(map.getZoom())) !== key) return;
 
       // Create empty buckets for the requested overlays
       const buckets = {};
@@ -389,11 +408,14 @@
       // Update per-layer source data
       for (let i = 0; i < active.length; i++) {
         const id = active[i];
+        if (!state[id] || j.meta?.perLayer?.[id]?.ok === false) continue;
         const src = map.getSource(sid(id));
-        if (src && src.setData) src.setData(buckets[id]);
+        if (src && src.setData) {src.setData(buckets[id]); lastKey[id] = key;}
       }
+      if (Object.values(j.meta?.perLayer || {}).some(status => !status.ok)) window.kortNotify?.("Ekki náðist í alla staði frá OpenStreetMap. Prófaðu aftur eftir smástund.");
+      else if (j.layersSkipped?.length) window.kortNotify?.("Færðu þig nær til að sjá alla valda staðaflokka.");
     } catch {
-      // silent
+      if (!ac.signal.aborted) window.kortNotify?.("Ekki náðist í staði frá OpenStreetMap. Prófaðu aftur eftir smástund.");
     } finally {
       if (inflight.__pack === ac) inflight.__pack = null;
     }
@@ -408,17 +430,15 @@
 
     map.on("moveend", refreshSoon);
 
-    // If style reloads (theme swap etc.), layers/sources disappear -> recreate
-    map.on("styledata", () => {
-      const ids = list();
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i];
-        if (!state[id]) continue;
-        try { ensureLayers(id); } catch {}
-      }
-      refreshSoon();
-    });
   }
+
+  map.on("style.load", () => {
+    for (const id of list()) if (state[id]) {
+      lastKey[id] = "";
+      try { ensureLayers(id); } catch {}
+    }
+    if (anyOn()) refreshSoon();
+  });
 
   function detachMoveHandlerIfNone() {
     if (!moveHandlerAttached) return;
@@ -461,6 +481,7 @@
       lastKey[id] = "";
       try { removeLayers(id); } catch {}
       detachMoveHandlerIfNone();
+      if (anyOn()) refreshSoon();
     }
 
     return true;

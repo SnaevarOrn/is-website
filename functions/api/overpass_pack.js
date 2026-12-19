@@ -61,9 +61,10 @@ const LAYERS = {
 };
 
 // Safety: cap how many layers can be requested in one pack call
-const MAX_LAYERS_PER_REQUEST = 8;
+const MAX_LAYERS_PER_REQUEST = Object.keys(LAYERS).length;
 
-export async function onRequestGet({ request, context }) {
+export async function onRequestGet(context) {
+  const {request} = context;
   const url = new URL(request.url);
 
   const layersStr = (url.searchParams.get("layers") || "").trim();
@@ -127,7 +128,7 @@ export async function onRequestGet({ request, context }) {
   // Cache key: canonical params
   const cacheKeyUrl =
     url.origin +
-    "/api/overpass_pack?layers=" + encodeURIComponent(layersRequested.join(",")) +
+    "/api/overpass_pack?schema=2&layers=" + encodeURIComponent(layersRequested.join(",")) +
     "&bbox=" + encodeURIComponent(nb.join(",")) +
     "&z=" + encodeURIComponent(String(zoom));
 
@@ -209,7 +210,7 @@ export async function onRequestGet({ request, context }) {
           "Accept": "application/json"
         },
         body: "data=" + encodeURIComponent(query),
-        cf: { cacheTtl: 900, cacheEverything: true } // hint; we edge-cache below anyway
+        signal: AbortSignal.timeout(12000)
       });
 
       if (!res.ok) {
@@ -218,6 +219,10 @@ export async function onRequestGet({ request, context }) {
       }
 
       upstreamJson = await res.json();
+      if (!Array.isArray(upstreamJson?.elements) || upstreamJson.remark) {
+        perLayer[layer] = { ok: false, error: "upstream_incomplete" };
+        continue;
+      }
     } catch {
       perLayer[layer] = { ok: false, error: "upstream_fetch_failed" };
       continue;
@@ -253,12 +258,13 @@ export async function onRequestGet({ request, context }) {
     }
   };
 
+  const complete = layersIncluded.every(id => perLayer[id]?.ok);
   const response = json(body, 200, {
-    "Cache-Control": "public, max-age=900",
+    "Cache-Control": complete ? "public, max-age=900" : "no-store",
     "X-Privacy": "no-cookies; no-storage"
   });
 
-  try { context.waitUntil(cache.put(cacheKey, response.clone())); } catch {}
+  if (complete) try { context.waitUntil(cache.put(cacheKey, response.clone())); } catch {}
   return response;
 }
 
@@ -272,7 +278,7 @@ function buildQuery(layer, b) {
   const bbox = `${south},${west},${north},${east}`;
 
   const head = `[out:json][timeout:25];`;
-  const outGeom = `out geom;`;
+  const outGeom = ["air", "harbors", "roads"].includes(layer) ? `out geom;` : `out center;`;
   const n = (f) => `node${f}(${bbox});`;
   const w = (f) => `way${f}(${bbox});`;
 
@@ -440,6 +446,11 @@ function elementToFeature(el, layer) {
       geometry: { type: "Point", coordinates: [el.lon, el.lat] },
       properties: propsFrom(el, layer)
     };
+  }
+
+  // Point overlays include OSM features mapped as ways.
+  if (el.center && Number.isFinite(el.center.lon) && Number.isFinite(el.center.lat)) {
+    return {type:"Feature", geometry:{type:"Point", coordinates:[el.center.lon, el.center.lat]}, properties:propsFrom(el, layer)};
   }
 
   // Way -> LineString / Polygon using el.geometry[]
